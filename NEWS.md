@@ -3,13 +3,18 @@
 * The tests that use the saved example fits no longer depend on the installed
   OpenMx release. OpenMx warns on each call when a model was created under a
   different minor version; the saved fits were created with OpenMx 2.22.11, and
-  three tests that require silent output failed under OpenMx 2.23. Estimates,
-  standard errors, likelihoods and figures are unchanged.
+  three tests that require silent output failed under OpenMx 2.23. The shipped
+  fits and the package's estimation and plotting code are unchanged.
 * `mgcv` is declared in `Suggests`. `getFigure()` draws the observed curve with
   the default smoother of ggplot2, which uses `mgcv` for groups of 1,000 or more
   observations.
 * The example guides state that OpenMx prints this version advisory for the
   saved fits and leave it out of their rendered output.
+* The numerical reference tests allow retries for two mediation cases whose
+  raw-scale Hessians are sensitive to the OpenMx build. All convergence,
+  admissibility, Hessian, standard-error and numerical-agreement checks remain
+  in force. The raw-scale comparison in the standardization test now requests
+  point estimates only; uncertainty is checked on the standardized fit.
 
 # nlpsem 1.0.0
 

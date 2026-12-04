@@ -25,6 +25,11 @@
 #' may be selected in fitted order or its reverse; arbitrary reorderings and repeated waves are rejected.
 #' For two selected waves, the single interval is displayed as a point with a vertical confidence interval.
 #' An observed mean is shown as a cross when only one distinct observation time is available for smoothing.
+#' Otherwise, observed curves use the default smoother of \pkg{ggplot2}: loess for smaller groups
+#' and a generalized additive model from \pkg{mgcv} when the largest group has at least 1,000 observations.
+#' With ggplot2 versions that make mgcv optional, an unavailable mgcv causes a linear-model fallback.
+#' Install mgcv to reproduce the default large-group observed curves. This smoother does not affect
+#' the fitted model-implied curves or their confidence intervals.
 #'
 #' @param model A fitted mxModel object. Specifically, this should be the \code{mxOutput} slot from the result returned by
 #' one of the estimation functions provided by this package.

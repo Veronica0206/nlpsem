@@ -86,7 +86,11 @@
   for (nm in c("LGCM_JB_f_read", "LCSM_JB_f_read")) cases[[nm]]$args$y_var <- "R"
   # Cases that do not reach status 0 from the default starts on the subsample get a few jittered
   # extra attempts (mxTryHard); the seed set in .fit_golden_case() keeps them reproducible.
-  light <- c("LGCM_EXP_f", "LGCM_JB_f", "LGCM_JB_r", "LCSM_EXP_f", "LCSM_JB_f", "LCSM_JB_r", "MED_LIN_baseline")
+  # The two raw-scale mediation fits can also report status 5 with an indefinite numerical Hessian
+  # on some OpenMx builds. Retry them through the public fitting API; the golden tests still require
+  # status 0, an admissible solution, a positive-definite Hessian and complete finite standard errors.
+  light <- c("LGCM_EXP_f", "LGCM_JB_f", "LGCM_JB_r", "LCSM_EXP_f", "LCSM_JB_f", "LCSM_JB_r", "MED_LIN_baseline",
+             "MED_BLS_longitudinal", "MGroup_MED_LIN")
   heavy <- c("TVC_LGCM_BLS_f_d1_TIC", "TVC_LGCM_BLS_r_d1", "MGM_LGCM_BLS_f", "MGM_LGCM_BLS_r", "MGM_LCSM_NonP",
              "MIX_LGCM_BLS_f", "MIX_LGCM_BLS_f_clusterTIC", "MIX_LCSM_NonP", "MIX_MGM_LIN")
   for (nm in light) cases[[nm]]$tries <- 5L
