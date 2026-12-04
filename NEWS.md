@@ -1,3 +1,30 @@
+# nlpsem 1.0.1
+
+* Corrects mediation parameter tables. In 1.0.0, labels in longitudinal
+  mediation tables could exchange the predictor-to-mediator and
+  predictor-to-outcome estimates and standard errors. Some mediator and outcome
+  residual variances were also exchanged. Users who reported these rows from
+  1.0.0 should check the named coefficients and standard errors in the fitted
+  OpenMx model. The two shipped mediation tables are rebuilt from their original
+  fitted models.
+* Multiple-group and mixture mediation tables use the supplied process prefixes
+  when retrieving residual variances and covariances. Longitudinal mediation
+  models now identify prefix combinations that would give two distinct
+  covariances the same OpenMx parameter label and ask for a different prefix.
+* Growth-curve plots can display a single selected wave and include the last
+  selected wave mean even when the time span is shorter than a grid step.
+  With two to four
+  distinct usable times in the sparsest group, the observed curves connect
+  occasion means. This also applies through nine times when the largest group
+  contains at least 1,000 usable observations. `mgcv` is declared in `Suggests`
+  for the ggplot2 smoother used on larger groups with enough distinct occasions.
+* The example guides and saved-fit tests handle the OpenMx advisory for models
+  created with a different version. The shipped fitted models retain their
+  original OpenMx provenance.
+* The numerical reference tests exercise the existing retry option on three
+  mediation models and check individual fitted coefficients, convergence,
+  admissibility, likelihood, Hessians and standard-error availability.
+
 # nlpsem 1.0.0
 
 * Adds simulation of univariate, multivariate, time-varying covariate and mediation

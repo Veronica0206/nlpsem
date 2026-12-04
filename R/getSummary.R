@@ -26,14 +26,16 @@
 #'
 #' @examples
 #' # Fitted models shipped with the package: one-, two- and three-class bilinear spline models
+#' # Show the OpenMx version advisory only once for these saved fits.
+#' source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), local = TRUE)
 #' load(system.file("extdata", "getMIX_examples.RData", package = "nlpsem"))
 #' # Single model
-#' getSummary(model_list = list(Math_BLS_LGCM1@mxOutput), HetModels = FALSE)
+#' with_saved_fit(getSummary(model_list = list(Math_BLS_LGCM1@mxOutput), HetModels = FALSE))
 #' # Enumeration of latent classes
-#' getSummary(
+#' with_saved_fit(getSummary(
 #'   model_list = list(Math_BLS_LGCM1@mxOutput, Math_BLS_LGCM2@mxOutput, Math_BLS_LGCM3@mxOutput),
 #'   HetModels = TRUE
-#' )
+#' ))
 #'
 #' @importFrom dplyr left_join
 #' @importFrom tidyr separate spread pivot_wider

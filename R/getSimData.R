@@ -48,6 +48,8 @@
 #' @param TVC The prefix of the TVC columns. Default is \code{"TVC"}.
 #' @param m_var,x_var The prefixes of the mediator and predictor columns for \code{sub_Model = "MED"} (a baseline
 #' predictor is the single column \code{x_var}). Defaults are \code{"M"} and \code{"X"}.
+#' For mediation with a longitudinal predictor, joining each pair of process prefixes in
+#' outcome, mediator, predictor order must give a different residual covariance label.
 #' @param seed An integer seed for reproducible data, or \code{NULL}. The random number generator state of the
 #' session is restored afterwards. Default is \code{NULL}.
 #'
@@ -203,6 +205,7 @@ getSimData <- function(n = 500, sub_Model = "LGCM", curveFun, intrinsic = FALSE,
   }
   if (!is.character(y_var) || anyNA(y_var) || any(!nzchar(y_var))) stop("'y_var' must be nonempty character prefixes.")
   y_var <- unname(y_var)
+  if (sub_Model == "MED") validate_med_names(y_var, m_var, x_var, x_type)
   check_tic_names <- function(x, what){
     if (!is.null(x) && (!is.character(x) || anyNA(x) || any(!nzchar(x)))){
       stop("'", what, "' must contain nonempty character column names.")

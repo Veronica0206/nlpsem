@@ -13,6 +13,8 @@
 #' and \code{"longitudinal"}.
 #' @param x_var A string specifying the baseline predictor if \code{x_type = "baseline"}, or the prefix of the column names
 #' corresponding to the predictor variable at each study wave if \code{x_type = "longitudinal"}.
+#' For mediation with a longitudinal predictor, joining each pair of process prefixes in
+#' outcome, mediator, predictor order must give a different residual covariance label.
 #' @param curveFun A string specifying the functional form of the growth curve. Supported options include: \code{"linear"}
 #' (or \code{"LIN"}), and \code{"bilinear spline"} (or \code{"BLS"}).
 #' @param records A list of numeric vectors, with each vector specifying the indices of the observed study waves for
@@ -38,6 +40,7 @@
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
+#' Custom names replace the automatic row labels in the same order.
 #'
 #' @return An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:
 #' \itemize{
@@ -114,6 +117,7 @@ getMediation <- function(dat, t_var, y_var, m_var, x_type, x_var, curveFun, reco
   if (!(curveFun %in% c("linear", "LIN", "bilinear spline", "BLS"))) {
     stop("Longitudinal mediation model only allows for linear or bilinear spline functional form!")
   }
+  validate_med_names(y_var, m_var, x_var, x_type)
   validate_columns(dat, t_var = t_var, y_var = y_var, records = records,
                    m_var = m_var, x_var = x_var, x_type = x_type)
   if (paramOut && !is.null(names)) {

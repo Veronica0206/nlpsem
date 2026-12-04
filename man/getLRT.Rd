@@ -50,9 +50,12 @@ of a probability exactly equal to zero.
 \examples{
 # Historical comparison output: inspect the assumptions in Details before
 # interpreting the p-value for these nonlinear models.
+# Show the OpenMx version advisory only once for these saved fits.
+source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), local = TRUE)
 load(system.file("extdata", "getLGCM_examples.RData", package = "nlpsem"))
-comparison <- getLRT(full = Math_LGCM_BLS_f@mxOutput,
-                     reduced = Math_LGCM_BLS_r@mxOutput)
+comparison <- with_saved_fit(getLRT(
+  full = Math_LGCM_BLS_f@mxOutput, reduced = Math_LGCM_BLS_r@mxOutput
+))
 comparison[, c("# of Free Param", "-2loglik", "AIC", "BIC")]
 
 }

@@ -24,112 +24,61 @@
 #'
 #' @importFrom OpenMx mxEval mxSE
 #'
-getMED.output <- function(model, y_var, m_var, x_type, x_var, curveFun, names){
-  if (x_type == "baseline"){
-    if (curveFun %in% c("linear", "LIN")){
-      model.est <- c(model@output$estimate[grep("muX", names(model@output$estimate))],
-                           model@output$estimate[grep("phi11", names(model@output$estimate))],
-                           model$M_alpha$result, c(model$M_psi_r$result)[c(1, 2, 4)],
-                           model$Y_alpha$result, c(model$Y_psi_r$result)[c(1, 2, 4)],
-                           model$beta_xm$result, model$beta_xy$result,
-                           c(model$beta_my$result)[c(1, 2, 4)],
-                           model$M_mean$result, model$Y_mean$result,
-                           model$mediator$result, model$total$result,
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, m_var, "_RES")])
-      model.se <- c(model@output$standardErrors[, 1][grep("muX", names(model@output$standardErrors[, 1]))],
-                          model@output$standardErrors[, 1][grep("phi11", names(model@output$standardErrors[, 1]))],
-                          mxSE(M_alpha, model, silent = TRUE), c(mxSE(M_psi_r, model, silent = TRUE))[c(1, 2, 4)],
-                          mxSE(Y_alpha, model, silent = TRUE), c(mxSE(Y_psi_r, model, silent = TRUE))[c(1, 2, 4)],
-                          mxSE(beta_xm, model, silent = TRUE), mxSE(beta_xy, model, silent = TRUE),
-                          c(mxSE(beta_my, model, silent = TRUE))[c(1, 2, 4)],
-                          mxSE(M_mean, model, silent = TRUE), mxSE(Y_mean, model, silent = TRUE),
-                          mxSE(mediator, model, silent = TRUE), mxSE(total, model, silent = TRUE),
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, m_var, "_RES")])
+getMED.output <- function(model, y_var, m_var, x_type, x_var, curveFun, names, class_index = NULL){
+  longitudinal <- x_type == "longitudinal"
+  factors <- if (curveFun %in% c("linear", "LIN")) c("0", "1") else c("1", "r", "2")
+  pairs <- .upper_tri_labels(factors)
+  canonical <- .auto_names_MED(curveFun, x_type, x_var, m_var, y_var)
+  names <- .validate_output_names(names, length(canonical))
+
+  # Free parameters live in the parent fit. Derived quantities are algebras in the
+  # appropriate submodel, but their SEs must use the full fitted parameter covariance.
+  component <- if (is.null(class_index)) model else model@submodels[[class_index]]
+  prefix <- if (is.null(class_index)) "" else paste0("c", class_index)
+  scope <- if (is.null(class_index)) "" else paste0(component@name, ".")
+  derived <- list(M_mean = paste0("muetaM", factors), Y_mean = paste0("muetaY", factors),
+                  mediator = if (longitudinal) paste0("mediator", .med_3index(factors)) else
+                    paste0("Mediator", pairs),
+                  total = paste0("total", if (longitudinal) pairs else factors))
+
+  # Map the published row names to exact OpenMx labels rather than relying on the
+  # order of the parameter vector or on the spelling of the user's data columns.
+  free <- setdiff(canonical, unlist(derived, use.names = FALSE))
+  labels <- stats::setNames(free, free)
+  for (role in c(if (longitudinal) "X", "M", "Y")){
+    if (role == "X"){
+      labels[paste0("muetaX", factors)] <- paste0("X_mean", factors)
+    } else{
+      labels[paste0("alpha", role, factors)] <- paste0(role, "_alpha", factors)
     }
-    else if (curveFun %in% c("bilinear spline", "BLS")){
-      model.est <- c(model@output$estimate[grep("muX", names(model@output$estimate))],
-                           model@output$estimate[grep("phi11", names(model@output$estimate))],
-                           model$M_alpha$result, c(model$M_psi_r$result)[c(1:3, 5:6, 9)],
-                           model$Y_alpha$result, c(model$Y_psi_r$result)[c(1:3, 5:6, 9)],
-                           model$beta_xm$result, model$beta_xy$result,
-                           c(model$beta_my$result)[c(1:3, 5:6, 9)],
-                           model$M_mean$result, model$Y_mean$result,
-                           model$mediator$result, model$total$result,
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, m_var, "_RES")])
-      model.se <- c(model@output$standardErrors[, 1][grep("muX", names(model@output$standardErrors[, 1]))],
-                          model@output$standardErrors[, 1][grep("phi11", names(model@output$standardErrors[, 1]))],
-                          mxSE(M_alpha, model, silent = TRUE), c(mxSE(M_psi_r, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          mxSE(Y_alpha, model, silent = TRUE), c(mxSE(Y_psi_r, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          mxSE(beta_xm, model, silent = TRUE), mxSE(beta_xy, model, silent = TRUE),
-                          c(mxSE(beta_my, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          mxSE(M_mean, model, silent = TRUE), mxSE(Y_mean, model, silent = TRUE),
-                          mxSE(mediator, model, silent = TRUE), mxSE(total, model, silent = TRUE),
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, m_var, "_RES")])
-    }
+    if (length(factors) == 3L) labels[paste0("mug", role)] <- paste0(role, "_knot")
+    psi <- .med_psi_labels(role, factors, suffix = if (role == "X") "" else "_r")
+    labels[psi] <- paste0(role, "_psi", pairs)
   }
-  if (x_type == "longitudinal"){
-    if (curveFun %in% c("linear", "LIN")){
-      model.est <- c(model$X_mean$result, c(model$X_psi0$result)[c(1, 2, 4)],
-                           model$M_alpha$result, c(model$M_psi_r$result)[c(1, 2, 4)],
-                           model$Y_alpha$result, c(model$Y_psi_r$result)[c(1, 2, 4)],
-                           c(model$beta_xm$result)[c(1, 2, 4)], c(model$beta_xy$result)[c(1, 2, 4)],
-                           c(model$beta_my$result)[c(1, 2, 4)], model$M_mean$result, model$Y_mean$result,
-                           model$mediator$result, model$total$result[c(1, 2, 4)],
-                           model@output$estimate[names(model@output$estimate) == paste0(x_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, x_var, "_RES")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, x_var, "_RES")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, m_var, "_RES")])
-      model.se <- c(mxSE(X_mean, model, silent = TRUE), c(mxSE(X_psi0, model, silent = TRUE))[c(1, 2, 4)],
-                          mxSE(M_alpha, model, silent = TRUE), c(mxSE(M_psi_r, model, silent = TRUE))[c(1, 2, 4)],
-                          mxSE(Y_alpha, model, silent = TRUE), c(mxSE(Y_psi_r, model, silent = TRUE))[c(1, 2, 4)],
-                          c(mxSE(beta_xm, model, silent = TRUE))[c(1, 2, 4)], c(mxSE(beta_xy, model, silent = TRUE))[c(1, 2, 4)],
-                          c(mxSE(beta_my, model, silent = TRUE))[c(1, 2, 4)], mxSE(M_mean, model, silent = TRUE), mxSE(Y_mean, model, silent = TRUE),
-                          mxSE(mediator, model, silent = TRUE), mxSE(total, model, silent = TRUE)[c(1, 2, 4)],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(x_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, x_var, "_RES")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, x_var, "_RES")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, m_var, "_RES")])
-    }
-    else if (curveFun %in% c("bilinear spline", "BLS")){
-      model.est <- c(model$X_mean$result, c(model$X_psi0$result)[c(1:3, 5:6, 9)],
-                           model$M_alpha$result, c(model$M_psi_r$result)[c(1:3, 5:6, 9)],
-                           model$Y_alpha$result, c(model$Y_psi_r$result)[c(1:3, 5:6, 9)],
-                           c(model$beta_xm$result)[c(1:3, 5:6, 9)], c(model$beta_xy$result)[c(1:3, 5:6, 9)],
-                           c(model$beta_my$result)[c(1:3, 5:6, 9)], model$M_mean$result, model$Y_mean$result,
-                           model$mediator$result, model$total$result[c(1:3, 5:6, 9)],
-                           model@output$estimate[names(model@output$estimate) == paste0(x_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, "_residuals")],
-                           model@output$estimate[names(model@output$estimate) == paste0(m_var, x_var, "_RES")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, x_var, "_RES")],
-                           model@output$estimate[names(model@output$estimate) == paste0(y_var, m_var, "_RES")])
-      model.se <- c(mxSE(X_mean, model, silent = TRUE), c(mxSE(X_psi0, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          mxSE(M_alpha, model, silent = TRUE), c(mxSE(M_psi_r, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          mxSE(Y_alpha, model, silent = TRUE), c(mxSE(Y_psi_r, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          c(mxSE(beta_xm, model, silent = TRUE))[c(1:3, 5:6, 9)], c(mxSE(beta_xy, model, silent = TRUE))[c(1:3, 5:6, 9)],
-                          c(mxSE(beta_my, model, silent = TRUE))[c(1:3, 5:6, 9)], mxSE(M_mean, model, silent = TRUE), mxSE(Y_mean, model, silent = TRUE),
-                          mxSE(mediator, model, silent = TRUE), mxSE(total, model, silent = TRUE)[c(1:3, 5:6, 9)],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(x_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, "_residuals")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(m_var, x_var, "_RES")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, x_var, "_RES")],
-                          model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0(y_var, m_var, "_RES")])
-    }
+  labels["residualsM"] <- paste0(m_var, "_residuals")
+  labels["residualsY"] <- paste0(y_var, "_residuals")
+  labels["residualsYM"] <- paste0(y_var, m_var, "_RES")
+  if (longitudinal){
+    labels["residualsX"] <- paste0(x_var, "_residuals")
+    labels["residualsMX"] <- paste0(m_var, x_var, "_RES")
+    labels["residualsYX"] <- paste0(y_var, x_var, "_RES")
   }
-  names <- .validate_output_names(names, length(model.est))
-  estimate_out <- data.frame(Name = names, Estimate = model.est, SE = model.se)
-  return(estimate_out)
+  raw <- .free_by_label(model, paste0(prefix, labels))
+  estimate <- se <- stats::setNames(rep(NA_real_, length(canonical)), canonical)
+  estimate[names(labels)] <- raw$est
+  se[names(labels)] <- raw$se
+  for (algebra in names(derived)){
+    local_name <- paste0(prefix, algebra)
+    value <- component@algebras[[local_name]]@result
+    error <- mxSE(paste0(scope, local_name), model, forceName = TRUE, silent = TRUE)
+    if (longitudinal && algebra == "total"){
+      cells <- lower.tri(value, diag = TRUE)
+      value <- value[cells]
+      error <- error[cells]
+    }
+    rows <- derived[[algebra]]
+    estimate[rows] <- as.numeric(value)
+    se[rows] <- as.numeric(error)
+  }
+  data.frame(Name = paste0(prefix, names), Estimate = unname(estimate), SE = unname(se))
 }

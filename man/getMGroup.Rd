@@ -74,7 +74,9 @@ include: \code{"linear"} (or \code{"LIN"}), \code{"quadratic"} (or \code{"QUAD"}
 By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"TVC"} or \code{"MGM"}.}
 
 \item{m_var}{A string that specifies the prefix of the column names corresponding to the mediator variable at each study wave.
-By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.}
+By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
+For mediation with a longitudinal predictor, joining each pair of process prefixes in
+outcome, mediator, predictor order must give a different residual covariance label.}
 
 \item{x_type}{A string indicating the type of predictor variable used in the model. Supported values are \code{"baseline"}
 and \code{"longitudinal"}. By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.}
@@ -121,7 +123,8 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 \item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
-meaningful names are automatically generated based on the model configuration.}
+meaningful names are automatically generated based on the model configuration.
+Custom names replace the automatic within-group row labels in the same order, before the group prefix is added.}
 }
 \value{
 An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:

@@ -296,6 +296,53 @@ test_that("groups with different schedules each get their own full means and an 
   expect_length(observed, 1)
   built <- expect_no_warning(suppressMessages(ggplot2::ggplot_build(p)))
   expect_equal(nrow(built$data[[observed]]), 12)
+
+  single <- getFigure(fit@mxOutput, nClass = 2, grp_var = "group", sub_Model = "TVC",
+                      t_var = "T", y_var = "Y", curveFun = "LIN", y_model = "LGCM",
+                      records = 3L, xstarts = 0.5)@figures[[1]][[1]]
+  built <- expect_no_warning(ggplot2::ggplot_build(single))
+  times <- c(2, 4) # wave 3 occurs two years after baseline in group 1, and four years after baseline in group 2
+  expect_equal(built$data[[1]]$x, times + 0.5) # confidence intervals
+  expect_equal(built$data[[2]]$x, times + 0.5) # fitted growth levels
+  expect_equal(built$data[[4]]$x, times + 0.5) # full means including the TVC
+  expect_equal(single$scales$get_scales("x")$breaks, times + 0.5)
+  for (k in 1:2) {
+    means <- c(OpenMx::mxEvalByName(paste0("c", k, "Y_mean0"), fit@mxOutput@submodels[[k]]))
+    expect_equal(built$data[[2]]$y[k], means[1] + means[2] * times[k], tolerance = 1e-8)
+    expect_equal(built$data[[4]]$y[k], full$value[full$Class == k][3], tolerance = 1e-8)
+  }
+})
+
+test_that("selected growth waves display their fitted level, uncertainty and observed means", {
+  times <- c(0, 0.05, 3.07, 4.5)
+  dat <- getSimData(n = 60, nT = 4, times = times, jitter = 0, curveFun = "LIN", seed = 912)
+  fit <- suppressMessages(getLGCM(dat, t_var = "T", y_var = "Y", curveFun = "LIN",
+                                  intrinsic = FALSE, records = 1:4))@mxOutput
+  chart <- function(records) {
+    getFigure(fit, sub_Model = "LGCM", t_var = "T", y_var = "Y", curveFun = "LIN",
+              records = records, xstarts = 7)@figures[[1]][[1]]
+  }
+  single <- chart(2L)
+  layers <- expect_no_warning(ggplot2::ggplot_build(single))$data
+  expected <- unname(OpenMx::mxGetExpected(fit, "means", defvar.row = 1)[1, "Y2"])
+  expect_equal(layers[[2]]$x, 7.05)
+  expect_equal(layers[[2]]$y, expected)
+  expect_lt(layers[[1]]$ymin, expected)
+  expect_gt(layers[[1]]$ymax, expected)
+  expect_equal(layers[[3]]$y, mean(dat$Y2))
+  expect_true(7.05 %in% single$scales$get_scales("x")$breaks)
+  expect_no_message(expect_no_warning(ggplot2::ggplotGrob(single)))
+  for (records in list(1:2, 1:3, 1:4)) {
+    layers <- expect_no_warning(ggplot2::ggplot_build(chart(records)))$data
+    wave_times <- colMeans(fit@data@observed[paste0("T", records)])
+    expect_equal(range(layers[[1]]$x), range(wave_times) + 7, tolerance = 0)
+    end_wave <- paste0("Y", max(records))
+    expected_end <- unname(OpenMx::mxGetExpected(fit, "means", defvar.row = 1)[1, end_wave])
+    expect_equal(tail(layers[[1]]$y, 1), expected_end)
+    observed <- layers[[4]]
+    expect_equal(observed$x, times[records] + 7)
+    expect_equal(observed$y, unname(colMeans(dat[paste0("Y", records)])))
+  }
 })
 
 test_that("the observed curve falls back to occasion means only where the default smoother cannot fit", {

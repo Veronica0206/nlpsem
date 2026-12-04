@@ -135,6 +135,7 @@ validate_sub_Model <- function(sub_Model, intrinsic = NULL, curveFun = NULL,
     } else if (!(curveFun %in% c("linear", "LIN", "bilinear spline", "BLS"))) {
       stop("Longitudinal mediation model only allows for linear or bilinear spline functional form!")
     }
+    validate_med_names(y_var, m_var, x_var, x_type)
   }
 }
 
@@ -332,6 +333,28 @@ validate_columns <- function(dat, t_var, y_var, records,
             paste(sprintf("%s -> %d", as.character(levels), seq_along(levels)), collapse = ", "))
   }
   list(codes = as.integer(codes), nClass = length(levels), levels = levels)
+}
+
+# All three longitudinal residual covariances are free and labelled by the
+# ordered pair of data prefixes (YM, YX, MX). Variance labels have their own
+# suffix, so the name of a pair can safely also be a process prefix.
+validate_med_names <- function(y_var, m_var, x_var, x_type) {
+  longitudinal <- isTRUE(x_type == "longitudinal")
+  processes <- c(y_var, m_var, if (longitudinal) x_var)
+  if (anyDuplicated(processes)) {
+    stop("The repeated outcome, mediator and predictor prefixes in a mediation model must be distinct.",
+         call. = FALSE)
+  }
+  if (longitudinal) {
+    pairs <- c(YM = paste0(y_var, m_var), YX = paste0(y_var, x_var), MX = paste0(m_var, x_var))
+    dup <- anyDuplicated(pairs)
+    if (dup) {
+      first <- match(pairs[dup], pairs)
+      stop("Ambiguous mediation residual covariance label ", pairs[dup], "_RES for ",
+           names(pairs)[first], " and ", names(pairs)[dup], ". Rename one process prefix.", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
 }
 
 #' Check that the process prefixes of a multivariate model give unambiguous parameter labels

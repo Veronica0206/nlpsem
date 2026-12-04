@@ -43,6 +43,8 @@
 #' By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"TVC"} or \code{"MGM"}.
 #' @param m_var A string that specifies the prefix of the column names corresponding to the mediator variable at each study wave.
 #' By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
+#' For mediation with a longitudinal predictor, joining each pair of process prefixes in
+#' outcome, mediator, predictor order must give a different residual covariance label.
 #' @param x_type A string indicating the type of predictor variable used in the model. Supported values are \code{"baseline"}
 #' and \code{"longitudinal"}. By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
 #' @param x_var A string specifying the baseline predictor if \code{x_type = "baseline"}, or the prefix of the column names
@@ -75,6 +77,7 @@
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
+#' Custom names replace the automatic within-group row labels in the same order, before the group prefix is added.
 #'
 #' @return An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:
 #' \itemize{
@@ -221,7 +224,7 @@ getMGroup <- function(dat, grp_var, sub_Model, t_var, records, y_var, curveFun, 
     }
     MGroup_output <- getMGroup.output(model = model, nClass = nClass, sub_Model = sub_Model, y_var = y_var,
                                       curveFun = curveFun, x_type = x_type, records = records, growth_TIC = growth_TIC,
-                                      y_model = y_model, decompose = decompose, names = names)
+                                      y_model = y_model, decompose = decompose, names = names, m_var = m_var, x_var = x_var)
     model <- new("myMxOutput", mxOutput = model, Estimates = MGroup_output)
   }
   else{

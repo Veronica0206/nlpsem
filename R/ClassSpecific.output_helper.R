@@ -42,7 +42,7 @@
 #' @importFrom OpenMx mxEval mxEvalByName mxSE diag2vec
 #'
 .class_output <- function(model, nClass, sub_Model, cluster_TIC, y_var, curveFun, x_type, records, growth_TIC,
-                          y_model, decompose, names, mixture = TRUE){
+                          y_model, decompose, names, mixture = TRUE, m_var = "M", x_var = "X"){
   model.est <- model.se <- est <- list()
   for (k in 1:nClass){
     if (sub_Model == "LGCM"){
@@ -755,158 +755,8 @@
       }
     }
     else if (sub_Model == "MED"){
-      if (x_type == "baseline"){
-        if (curveFun %in% c("linear", "LIN")){
-          model.est[[k]] <- c(model@output$estimate[grep(paste0("c", k, "muX"), names(model@output$estimate))],
-                                    model@output$estimate[grep(paste0("c", k, "phi11"), names(model@output$estimate))],
-                                    mxEvalByName(paste0("c", k, "M_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "M_psi_r"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "Y_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "Y_psi_r"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "beta_xm"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "beta_xy"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "beta_my"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "M_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "Y_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "mediator"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "total"), model = model@submodels[[k]]),
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "Y_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "M_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YM_RES")])
-          model.se[[k]] <- c(model@output$standardErrors[, 1][grep(paste0("c", k, "muX"), names(model@output$standardErrors[, 1]))],
-                                   model@output$standardErrors[, 1][grep(paste0("c", k, "phi11"), names(model@output$standardErrors[, 1]))],
-                                   mxSE(paste0("Class", k, ".c", k, "M_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "M_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "Y_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "Y_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "beta_xm"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "beta_xy"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_my"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "Y_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "mediator"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "total"), model, forceName = TRUE, silent = TRUE),
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "Y_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "M_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YM_RES")])
-        }
-        else if (curveFun %in% c("bilinear spline", "BLS")){
-          model.est[[k]] <- c(model@output$estimate[grep(paste0("c", k, "muX"), names(model@output$estimate))],
-                                    model@output$estimate[grep(paste0("c", k, "phi11"), names(model@output$estimate))],
-                                    mxEvalByName(paste0("c", k, "M_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "M_psi_r"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "Y_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "Y_psi_r"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "beta_xm"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "beta_xy"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "beta_my"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "M_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "Y_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "mediator"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "total"), model = model@submodels[[k]]),
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "Y_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "M_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YM_RES")])
-          model.se[[k]] <- c(model@output$standardErrors[, 1][grep(paste0("c", k, "muX"), names(model@output$standardErrors[, 1]))],
-                                   model@output$standardErrors[, 1][grep(paste0("c", k, "phi11"), names(model@output$standardErrors[, 1]))],
-                                   mxSE(paste0("Class", k, ".c", k, "M_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "M_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "Y_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "Y_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "beta_xm"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "beta_xy"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_my"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "Y_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "mediator"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "total"), model, forceName = TRUE, silent = TRUE),
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "Y_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "M_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YM_RES")])
-        }
-      }
-      if (x_type == "longitudinal"){
-        if (curveFun %in% c("linear", "LIN")){
-          model.est[[k]] <- c(mxEvalByName(paste0("c", k, "X_mean"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "X_psi0"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "M_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "M_psi_r"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "Y_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "Y_psi_r"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    c(mxEvalByName(paste0("c", k, "beta_xm"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    c(mxEvalByName(paste0("c", k, "beta_xy"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    c(mxEvalByName(paste0("c", k, "beta_my"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    mxEvalByName(paste0("c", k, "M_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "Y_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "mediator"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "total"), model = model@submodels[[k]]))[c(1, 2, 4)],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "Y_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "M_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "X_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YM_RES")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YX_RES")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "MX_RES")])
-          model.se[[k]] <- c(mxSE(paste0("Class", k, ".c", k, "X_mean"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "X_psi0"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "M_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "Y_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "Y_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_xm"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_xy"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_my"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "Y_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "mediator"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "total"), model, forceName = TRUE, silent = TRUE))[c(1, 2, 4)],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "Y_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "M_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "X_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YM_RES")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YX_RES")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "MX_RES")])
-        }
-        else if (curveFun %in% c("bilinear spline", "BLS")){
-          model.est[[k]] <- c(mxEvalByName(paste0("c", k, "X_mean"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "X_psi0"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "M_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "M_psi_r"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "Y_alpha"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "Y_psi_r"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    c(mxEvalByName(paste0("c", k, "beta_xm"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    c(mxEvalByName(paste0("c", k, "beta_xy"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    c(mxEvalByName(paste0("c", k, "beta_my"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    mxEvalByName(paste0("c", k, "M_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "Y_mean"), model = model@submodels[[k]]),
-                                    mxEvalByName(paste0("c", k, "mediator"), model = model@submodels[[k]]),
-                                    c(mxEvalByName(paste0("c", k, "total"), model = model@submodels[[k]]))[c(1:3, 5:6, 9)],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "Y_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "M_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "X_residuals")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YM_RES")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "YX_RES")],
-                                    model@output$estimate[names(model@output$estimate) == paste0("c", k, "MX_RES")])
-          model.se[[k]] <- c(mxSE(paste0("Class", k, ".c", k, "X_mean"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "X_psi0"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "M_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "Y_alpha"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "Y_psi_r"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_xm"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_xy"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   c(mxSE(paste0("Class", k, ".c", k, "beta_my"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   mxSE(paste0("Class", k, ".c", k, "M_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "Y_mean"), model, forceName = TRUE, silent = TRUE),
-                                   mxSE(paste0("Class", k, ".c", k, "mediator"), model, forceName = TRUE, silent = TRUE),
-                                   c(mxSE(paste0("Class", k, ".c", k, "total"), model, forceName = TRUE, silent = TRUE))[c(1:3, 5:6, 9)],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "Y_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "M_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "X_residuals")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YM_RES")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "YX_RES")],
-                                   model@output$standardErrors[, 1][names(model@output$standardErrors[, 1]) == paste0("c", k, "MX_RES")])
-        }
-      }
+      est[[k]] <- getMED.output(model, y_var, m_var, x_type, x_var, curveFun, names, class_index = k)
+      next
     }
     class_names <- .validate_output_names(names, length(model.est[[k]]))
     est[[k]] <- data.frame(Name = paste0("c", k, class_names),
@@ -938,18 +788,18 @@
 #' @keywords internal
 #' @noRd
 getMIX.output <- function(model, nClass, sub_Model, cluster_TIC, y_var, curveFun, x_type, records, growth_TIC,
-                          y_model, decompose, names){
+                          y_model, decompose, names, m_var = "M", x_var = "X"){
   .class_output(model = model, nClass = nClass, sub_Model = sub_Model, cluster_TIC = cluster_TIC, y_var = y_var,
                 curveFun = curveFun, x_type = x_type, records = records, growth_TIC = growth_TIC, y_model = y_model,
-                decompose = decompose, names = names, mixture = TRUE)
+                decompose = decompose, names = names, mixture = TRUE, m_var = m_var, x_var = x_var)
 }
 
 #' @title Point estimates and standard errors of a longitudinal multiple-group model
 #' @keywords internal
 #' @noRd
 getMGroup.output <- function(model, nClass, sub_Model, y_var, curveFun, x_type, records, growth_TIC,
-                             y_model, decompose, names){
+                             y_model, decompose, names, m_var = "M", x_var = "X"){
   .class_output(model = model, nClass = nClass, sub_Model = sub_Model, cluster_TIC = NULL, y_var = y_var,
                 curveFun = curveFun, x_type = x_type, records = records, growth_TIC = growth_TIC, y_model = y_model,
-                decompose = decompose, names = names, mixture = FALSE)
+                decompose = decompose, names = names, mixture = FALSE, m_var = m_var, x_var = x_var)
 }
