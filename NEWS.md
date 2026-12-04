@@ -1,3 +1,14 @@
+# nlpsem 1.0.1
+
+* The tests that use the saved example fits no longer depend on the installed
+  OpenMx release. OpenMx warns on each call when a model was created under a
+  different minor version; the saved fits were created with OpenMx 2.22.11, and
+  three tests that require silent output failed under OpenMx 2.23. Estimates,
+  standard errors, likelihoods and figures are unchanged.
+* `mgcv` is declared in `Suggests`. `getFigure()` draws the observed curve with
+  the default smoother of ggplot2, which uses `mgcv` for groups of 1,000 or more
+  observations.
+
 # nlpsem 1.0.0
 
 * Adds simulation of univariate, multivariate, time-varying covariate and mediation

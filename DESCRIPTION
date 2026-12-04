@@ -1,7 +1,7 @@
 Package: nlpsem
 Type: Package
 Title: Nonlinear Longitudinal Process in Structural Equation Modeling
-Version: 1.0.0
+Version: 1.0.1
 Authors@R: c(person(given = "Jin",
            family = "Liu",
            role = c("aut", "cre"),
@@ -17,7 +17,7 @@ Imports: ggplot2, dplyr, tidyr, stringr, Matrix, nnet, methods,
 RoxygenNote: 7.3.3
 URL: https://github.com/Veronica0206/nlpsem
 BugReports: https://github.com/Veronica0206/nlpsem/issues
-Suggests: testthat (>= 3.2.0), knitr, rmarkdown
+Suggests: testthat (>= 3.2.0), knitr, rmarkdown, mgcv
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 NeedsCompilation: no
