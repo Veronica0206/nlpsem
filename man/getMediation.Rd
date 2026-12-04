@@ -40,7 +40,9 @@ variable for the corresponding longitudinal variable at each study wave.}
 and \code{"longitudinal"}.}
 
 \item{x_var}{A string specifying the baseline predictor if \code{x_type = "baseline"}, or the prefix of the column names
-corresponding to the predictor variable at each study wave if \code{x_type = "longitudinal"}.}
+corresponding to the predictor variable at each study wave if \code{x_type = "longitudinal"}.
+For mediation with a longitudinal predictor, joining each pair of process prefixes in
+outcome, mediator, predictor order must give a different residual covariance label.}
 
 \item{curveFun}{A string specifying the functional form of the growth curve. Supported options include: \code{"linear"}
 (or \code{"LIN"}), and \code{"bilinear spline"} (or \code{"BLS"}).}
@@ -77,7 +79,8 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 \item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
-meaningful names are automatically generated based on the model configuration.}
+meaningful names are automatically generated based on the model configuration.
+Custom names replace the automatic row labels in the same order.}
 }
 \value{
 An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:

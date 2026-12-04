@@ -12,6 +12,26 @@ on top of `OpenMx` and is designed for settings where the trajectory shape is
 nonlinear and may be intrinsically nonlinear rather than a simple
 reparameterization of a linear growth model.
 
+## Version 1.0.1
+
+This release corrects the parameter tables returned by `getMediation()`,
+`getMGroup()` and `getMIX()` for mediation models. In 1.0.0, some tables
+assigned predictor-to-mediator estimates and standard errors to predictor-to-outcome
+rows and vice versa. Some mediator and outcome residual variances also had each
+other's labels. Group and mixture fits could fail when asked to return estimates
+for variables with user-specified column prefixes.
+
+If you reported results from a 1.0.0 mediation table, check those rows against
+the original fitted model. For example, `coef(fit)["betaX1Y2"]` retrieves
+that free path directly, and
+`fit@mxOutput@output$standardErrors["betaX1Y2", 1]` retrieves its standard
+error when available. Installing 1.0.1 cannot update a table already saved
+in your own R object. Running the original fitting call with `paramOut = TRUE`
+builds a corrected table. If you supplied custom labels to compensate for the
+1.0.0 ordering, check their positions against the automatically named 1.0.1 table.
+The two shipped mediation examples have corrected tables computed from their
+original fits.
+
 ## Version 1.0.0
 
 Quadratic, negative exponential and Jenss-Bayley models are fitted to standardized

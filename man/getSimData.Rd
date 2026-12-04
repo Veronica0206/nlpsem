@@ -81,7 +81,9 @@ restrictions of \code{\link{getMGM}}. Defaults are \code{"Y"} and, for \code{"MG
 \item{TVC}{The prefix of the TVC columns. Default is \code{"TVC"}.}
 
 \item{m_var, x_var}{The prefixes of the mediator and predictor columns for \code{sub_Model = "MED"} (a baseline
-predictor is the single column \code{x_var}). Defaults are \code{"M"} and \code{"X"}.}
+predictor is the single column \code{x_var}). Defaults are \code{"M"} and \code{"X"}.
+For mediation with a longitudinal predictor, joining each pair of process prefixes in
+outcome, mediator, predictor order must give a different residual covariance label.}
 
 \item{seed}{An integer seed for reproducible data, or \code{NULL}. The random number generator state of the
 session is restored afterwards. Default is \code{NULL}.}

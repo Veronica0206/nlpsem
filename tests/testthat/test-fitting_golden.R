@@ -26,6 +26,21 @@ test_that("golden reference coverage cannot silently shrink", {
   expect_equal(sum(!excluded) - length(.known_inadmissible_golden), 33L)
 })
 
+test_that("a sign reversal in a small mediation path fails the parameter comparison", {
+  golden <- readRDS(test_path("golden", "fit_golden.rds"))
+  paths <- c(MED_LIN_longitudinal = "betaM0Y1", MED_BLS_longitudinal = "betaM1Y2",
+             MGroup_MED_LIN = "c1betaM0Y1")
+  for (case in names(paths)) {
+    ref <- golden[[case]]$estimates
+    path <- paths[[case]]
+    altered <- ref
+    altered[path] <- -ref[path]
+    mismatch <- .golden_parameter_mismatches(altered, ref)
+    expect_length(mismatch, 1L)
+    expect_true(startsWith(mismatch, paste0(path, ":")), info = case)
+  }
+})
+
 for (.golden_exclusion in .known_nonconverged_golden) {
   test_that(paste("known unavailable numerical reference:", .golden_exclusion), {
     skip(paste("Reference did not converge:", .golden_exclusion,
@@ -52,6 +67,7 @@ test_that("fits reproduce the stored reference values for every sub-model and fu
     expect_equal(res$minus2LL, ref$minus2LL, tolerance = 1e-6, info = nm)
     expect_equal(names(res$estimates), names(ref$estimates), info = nm)
     expect_equal(res$estimates, ref$estimates, tolerance = 1e-4, info = nm)
+    expect_identical(.golden_parameter_mismatches(res$estimates, ref$estimates), character(), info = nm)
   }
 })
 

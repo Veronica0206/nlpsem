@@ -137,3 +137,15 @@
              " nonfinite, ", se[["nonpositive"]], " nonpositive")
     })
 }
+
+# Check each coefficient in its own units as well as the whole-vector agreement.
+# The absolute allowance covers small changes around zero, including the means of
+# centered covariates. The relative allowance scales only with the corresponding
+# reference. A large variance elsewhere in the vector cannot hide a wrong path.
+.golden_parameter_mismatches <- function(actual, reference) {
+  actual <- actual[names(reference)]
+  limit <- 2.5e-4 + 5e-3 * abs(reference)
+  bad <- !is.finite(actual) | !is.finite(reference) | abs(actual - reference) > limit
+  sprintf("%s: fitted %.8g, reference %.8g (allowance %.3g)",
+          names(reference)[bad], actual[bad], reference[bad], limit[bad])
+}

@@ -46,12 +46,16 @@
 #' \code{\link{ModelSummary}}, \code{\link{printTable}}
 #' @name fit-methods
 #' @examples
+#' # Show the OpenMx version advisory only once for these saved fits.
+#' source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), local = TRUE)
 #' load(system.file("extdata", "getLGCM_examples.RData", package = "nlpsem"))
-#' print(Math_LGCM_BLS_r)
-#' head(coef(Math_LGCM_BLS_r))
-#' logLik(Math_LGCM_BLS_r)
+#' with_saved_fit(print(Math_LGCM_BLS_r))
+#' with_saved_fit(head(coef(Math_LGCM_BLS_r)))
+#' with_saved_fit(logLik(Math_LGCM_BLS_r))
 #' # The fit records its specification, so plotting takes only presentation choices:
-#' figure <- plot(Math_LGCM_BLS_r, xlab = "Month", outcome = "Mathematics", draw = FALSE)
+#' figure <- with_saved_fit(
+#'   plot(Math_LGCM_BLS_r, xlab = "Month", outcome = "Mathematics", draw = FALSE)
+#' )
 NULL
 
 #' @rdname fit-methods

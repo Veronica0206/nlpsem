@@ -18,5 +18,12 @@ reaches the stored -2LL 64097.664 with status 0 and estimates within 0.003, with
 larger standard errors (betaM1Yr 1.07 -> 1.65, Mediator1r 0.067 -> 0.103); the stored object was fitted without tries,
 and its first attempt converges, so tries = 10 gives the same fit. Med3_LGCM_BLS (tries = 10, seed 20191029) reaches
 -2LL 87688.847 (stored 87688.849) with estimates within 0.82, but the numerical Hessian is indefinite and the standard
-errors of betaX1Yr, mediator1r2 and mediator1rr are unavailable, so getMediation() warns; 31 retries with that seed
+errors of three rows (then labelled betaX1Yr, mediator1r2 and mediator1rr) are unavailable, so getMediation() warns; 31 retries with that seed
 return the same point. The stored objects are kept as the guide's illustrations.
+
+Mediation reporting update (nlpsem 1.0.1, 2026-12-04): The Estimates tables in
+getMediation_examples.RData were re-extracted from the same stored OpenMx 2.22.11 fits.
+The Med2_LGCM_BLS table now assigns the two residual variances and their standard errors
+to the correct roles. Med3_LGCM_BLS also assigns the 12 X-to-M and X-to-Y paths and their
+standard errors to the correct roles. The saved models, their creation versions, their
+likelihoods and the example data were preserved. No model was refitted for this update.

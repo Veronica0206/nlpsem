@@ -248,8 +248,31 @@
   }))
 }
 
-## Observed curve: ggplot2's default smoother, unless that would be a GAM (1,000 or more rows in a group) on
-## fewer than ten distinct occasions, which it cannot fit; the mean at each occasion is drawn then.
+## Keep the usual 0.1-unit steps and include the last fitted occasion even for spans under one step.
+.growth_time_grid <- function(times){
+  span <- range(times)
+  grid <- seq(span[1], span[2], by = 0.1)
+  c(grid[grid < span[2]], span[2])
+}
+
+## Draw a fitted level even when its confidence limits are unavailable (e.g. at an estimated spline knot).
+.growth_status_layers <- function(times){
+  if (length(times) == 1L){
+    return(list(
+      ggplot2::geom_linerange(aes(ymin = Y_hat_l, ymax = Y_hat_u,
+                                  linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"),
+                              linewidth = 1, na.rm = TRUE),
+      geom_point(size = 2)
+    ))
+  }
+  list(
+    geom_line(aes(linetype = "Model Implied Growth Status"), linewidth = 1),
+    geom_line(aes(y = Y_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1),
+    geom_line(aes(y = Y_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1)
+  )
+}
+
+## With few distinct times, local quadratic fits can be singular and a GAM may lack enough basis knots.
 .observed_curve <- function(data, mapping, ...){
   # Match the rows available to the smoother: an occasion whose outcomes are all missing cannot
   # support a basis knot, even though its times are present in the fitted data.
@@ -261,7 +284,7 @@
   if (occasions == 1L){
     stat_summary(data = data, mapping = mapping, fun = mean, fun.min = mean, fun.max = mean,
                  geom = "pointrange", shape = 4, na.rm = TRUE, ...)
-  } else if (rows >= 1000 && occasions < 10){
+  } else if (occasions >= 2L && (occasions <= 4L || (rows >= 1000L && occasions < 10L))){
     stat_summary(data = data, mapping = mapping, fun = mean, geom = "line", na.rm = TRUE, ...)
   } else{
     geom_smooth(data = data, mapping = mapping, se = FALSE, ...)
@@ -438,8 +461,8 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
       dat_time_l$Wave <- substring(dat_time_l$Wave, nchar(t_var) + 1L)
       dat_raw <- merge(dat_traj_l, dat_time_l, by = c("ID", "Wave"))
       dat_raw <- dat_raw[order(dat_raw$ID, as.numeric(dat_raw$Wave)), ]
-      t_seq0 <- apply(dat[, paste0(t_var, records)], 2, mean)
-      t_seq <- seq(min(t_seq0), max(t_seq0), 0.1)
+      t_seq0 <- colMeans(dat[, paste0(t_var, records), drop = FALSE])
+      t_seq <- .growth_time_grid(t_seq0)
       dat_est <- .trajectory_plot_data(model, eval_model = model, eval_prefix = y_var,
                                         se_prefix = y_var, sub_Model = sub_Model, curveFun = curveFun,
                                         y_model = y_model, times = t_seq,
@@ -450,19 +473,17 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
       if ("interval_start" %in% names(dat_est)) dat_est$interval_start <- dat_est$interval_start + xstarts
       full <- if (tvc) data.frame(time = t_seq0 + xstarts, value = .tvc_full_mean(model, paste0(raw_y_var, records)))
       fig.status <- ggplot(data = dat_est, aes(x = time, y = Y_hat, group = 1)) +
-        geom_line(aes(linetype = "Model Implied Growth Status"), color = "black", linewidth = 1) +
-        geom_line(aes(x = time, y = Y_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
-        geom_line(aes(x = time, y = Y_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
+        .growth_status_layers(t_seq) +
         .observed_curve(dat_raw, aes(x = time, y = value, group = 1,
-                                        linetype = "Smooth Line of Observed Growth Status"),
+                                        linetype = "Observed Growth Status"),
                     color = "black", linewidth = 1) +
-        (if (tvc) geom_line(data = full, aes(x = time, y = value, group = 1,
+        (if (tvc && length(records) > 1L) geom_line(data = full, aes(x = time, y = value, group = 1,
                                              linetype = "Model Implied Mean Outcome (TVC Effect Included)"),
                             color = "black", linewidth = 0.8)) +
-        (if (tvc) geom_point(data = full, aes(x = time, y = value), inherit.aes = FALSE, color = "black", size = 1.5)) +
+        (if (tvc) geom_point(data = full, aes(x = time, y = value), inherit.aes = FALSE, color = "black", shape = if (length(records) == 1L) 17 else 19, size = 1.5)) +
         labs(x = xlab, y = paste0("Measurement of ", outcome)) +
         scale_linetype_manual(values = c("Model Implied Growth Status" = "solid",
-                                         "Smooth Line of Observed Growth Status" = "twodash",
+                                         "Observed Growth Status" = "twodash",
                                          "95% Pointwise Confidence Interval on Model Implied Growth Status" = "dotdash",
                                          if (tvc) c("Model Implied Mean Outcome (TVC Effect Included)" = "dashed")),
                               labels = lt_labels) +
@@ -515,7 +536,7 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
         geom_line(aes(x = time, y = cY_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
         geom_line(aes(x = time, y = cY_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
         .observed_curve(dat_raw, aes(x = time, y = value, group = 1,
-                                        linetype = "Smooth Line of Observed Change from Baseline"),
+                                        linetype = "Observed Change from Baseline"),
                     color = "black", linewidth = 1) +
         (if (tvc) geom_line(data = full, aes(x = time, y = value, group = 1,
                                              linetype = "Model Implied Mean Change from Baseline (TVC Effect Included)"),
@@ -523,7 +544,7 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
         (if (tvc) geom_point(data = full, aes(x = time, y = value), inherit.aes = FALSE, color = "black", size = 1.5)) +
         labs(x = xlab, y = paste0("Change from baseline of ", outcome)) +
         scale_linetype_manual(values = c("Model Implied Change from Baseline" = "solid",
-                                         "Smooth Line of Observed Change from Baseline" = "twodash",
+                                         "Observed Change from Baseline" = "twodash",
                                          "95% Pointwise Confidence Interval on Model Implied Change from Baseline" = "dotdash",
                                          if (tvc) c("Model Implied Mean Change from Baseline (TVC Effect Included)" = "dashed")),
                               labels = lt_labels) +
@@ -597,8 +618,8 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
           dat_time_l$Wave <- substring(dat_time_l$Wave, nchar(t_var) + 1L)
           dat_raw <- merge(dat_traj_l, dat_time_l, by = c("ID", "Wave"))
           dat_raw <- dat_raw[order(dat_raw$ID, as.numeric(dat_raw$Wave)), ]
-          t_seq0 <- apply(dat[, paste0(t_var, records)], 2, mean)
-          t_seq <- seq(min(t_seq0), max(t_seq0), 0.1)
+          t_seq0 <- colMeans(dat[, paste0(t_var, records), drop = FALSE])
+          t_seq <- .growth_time_grid(t_seq0)
           dat_est_L <- list()
           for (k in 1:nClass){
             dat_est_L[[k]] <- .trajectory_plot_data(model, eval_model = model@submodels[[k]],
@@ -616,17 +637,15 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
       if ("interval_start" %in% names(dat_est)) dat_est$interval_start <- dat_est$interval_start + xstarts
           full <- if (tvc) .tvc_class_full_means(model, paste0(raw_y_var, records), paste0(t_var, records), xstarts, change = FALSE)
           fig.status <- ggplot(data = dat_est, aes(x = time, y = Y_hat, group = Class, color = as.factor(Class))) +
-            geom_line(aes(linetype = "Model Implied Growth Status"), linewidth = 1) +
-            geom_line(aes(x = time, y = Y_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
-            geom_line(aes(x = time, y = Y_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
-            .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Smooth Line of Observed Growth Status"),
+            .growth_status_layers(t_seq) +
+            .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Observed Growth Status"),
                         linewidth = 1) +
-            (if (tvc) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
+            (if (tvc && length(records) > 1L) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
                                                  linetype = "Model Implied Mean Outcome (TVC Effect Included)"), linewidth = 0.8)) +
-            (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, size = 1.5)) +
+            (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, shape = if (length(records) == 1L) 17 else 19, size = 1.5)) +
             labs(x = xlab, y = paste0("Growth Status of ", outcome), color = "Class") +
             scale_linetype_manual(values = c("Model Implied Growth Status" = "solid",
-                                             "Smooth Line of Observed Growth Status" = "twodash",
+                                             "Observed Growth Status" = "twodash",
                                              "95% Pointwise Confidence Interval on Model Implied Growth Status" = "dotdash",
                                              if (tvc) c("Model Implied Mean Outcome (TVC Effect Included)" = "dashed")), labels = lt_labels) +
             scale_x_continuous(breaks = ceiling(seq(from = min(dat_est$time), to = max(dat_est$time), length.out = length(records)))) +
@@ -685,14 +704,14 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
             geom_line(aes(linetype = "Model Implied Change from Baseline"), linewidth = 1) +
             geom_line(aes(x = time, y = cY_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
             geom_line(aes(x = time, y = cY_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
-            .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Smooth Line of Observed Change from Baseline"),
+            .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Observed Change from Baseline"),
                         linewidth = 1) +
             (if (tvc) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
                                                  linetype = "Model Implied Mean Change from Baseline (TVC Effect Included)"), linewidth = 0.8)) +
             (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, size = 1.5)) +
             labs(x = xlab, y = paste0("Change from baseline of ", outcome), color = "Class") +
             scale_linetype_manual(values = c("Model Implied Change from Baseline" = "solid",
-                                             "Smooth Line of Observed Change from Baseline" = "twodash",
+                                             "Observed Change from Baseline" = "twodash",
                                              "95% Pointwise Confidence Interval on Model Implied Change from Baseline" = "dotdash",
                                              if (tvc) c("Model Implied Mean Change from Baseline (TVC Effect Included)" = "dashed")), labels = lt_labels) +
             scale_x_continuous(breaks = ceiling(seq(from = min(dat_est$time), to = max(dat_est$time), length.out = length(records)))) +
@@ -773,17 +792,20 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
         dat_time_l$Wave <- substring(dat_time_l$Wave, nchar(t_var) + 1L)
         dat_raw <- merge(dat_traj_l, dat_time_l, by = c("ID", "Wave"))
         dat_raw <- dat_raw[order(dat_raw$ID, as.numeric(dat_raw$Wave)), ]
-        t_seq0 <- apply(dat[, paste0(t_var, records)], 2, mean)
-        t_seq <- seq(min(t_seq0), max(t_seq0), 0.1)
+        t_seq0 <- colMeans(dat[, paste0(t_var, records), drop = FALSE])
+        t_seq <- .growth_time_grid(t_seq0)
         dat_est_L <- list()
         for (k in 1:nClass){
+          # At an individual wave, align each known group's level and interval with that group's schedule.
+          group_times <- if (length(records) == 1L) {
+            mean(model@submodels[[k]]@data@observed[[paste0(t_var, records)]], na.rm = TRUE)
+          } else t_seq
           dat_est_L[[k]] <- .trajectory_plot_data(model, eval_model = model@submodels[[k]],
                                                  eval_prefix = paste0("c", k, y_var),
                                                  se_prefix = paste0("Class", k, ".c", k, y_var),
                                                  sub_Model = sub_Model, curveFun = curveFun,
-                                                 y_model = y_model, times = t_seq,
-                                        baseline_time = mean(dat[[paste0(t_var, records[1])]]),
-                                        records = records, raw_y_var = raw_y_var)
+                                                 y_model = y_model, times = group_times,
+                                                 records = records, raw_y_var = raw_y_var)
           dat_est_L[[k]]$Class <- k
         }
         dat_est <- do.call(rbind, dat_est_L)
@@ -792,17 +814,15 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
       if ("interval_start" %in% names(dat_est)) dat_est$interval_start <- dat_est$interval_start + xstarts
         full <- if (tvc) .tvc_class_full_means(model, paste0(raw_y_var, records), paste0(t_var, records), xstarts, change = FALSE)
         fig.status <- ggplot(data = dat_est, aes(x = time, y = Y_hat, group = Class, color = as.factor(Class))) +
-          geom_line(aes(linetype = "Model Implied Growth Status"), linewidth = 1) +
-          geom_line(aes(x = time, y = Y_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
-          geom_line(aes(x = time, y = Y_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Growth Status"), linewidth = 1) +
-          .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Smooth Line of Observed Growth Status"),
+          .growth_status_layers(t_seq) +
+          .observed_curve(dat_raw, aes(x = time, y = value, group = Class, linetype = "Observed Growth Status"),
                       linewidth = 1) +
-          (if (tvc) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
+          (if (tvc && length(records) > 1L) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
                                                linetype = "Model Implied Mean Outcome (TVC Effect Included)"), linewidth = 0.8)) +
-          (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, size = 1.5)) +
+          (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, shape = if (length(records) == 1L) 17 else 19, size = 1.5)) +
           labs(x = xlab, y = paste0("Growth Status of ", outcome), color = "Class") +
           scale_linetype_manual(values = c("Model Implied Growth Status" = "solid",
-                                           "Smooth Line of Observed Growth Status" = "twodash",
+                                           "Observed Growth Status" = "twodash",
                                            "95% Pointwise Confidence Interval on Model Implied Growth Status" = "dotdash",
                                              if (tvc) c("Model Implied Mean Outcome (TVC Effect Included)" = "dashed")), labels = lt_labels) +
           scale_x_continuous(breaks = ceiling(seq(from = min(dat_est$time), to = max(dat_est$time), length.out = length(records)))) +
@@ -864,14 +884,14 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
           geom_line(aes(x = time, y = cY_hat_l, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
           geom_line(aes(x = time, y = cY_hat_u, linetype = "95% Pointwise Confidence Interval on Model Implied Change from Baseline"), linewidth = 1) +
           .observed_curve(dat_raw, aes(x = time, y = value, group = Class,
-                                          linetype = "Smooth Line of Observed Change from Baseline"),
+                                          linetype = "Observed Change from Baseline"),
                       linewidth = 1) +
           (if (tvc) geom_line(data = full, aes(x = time, y = value, group = Class, color = as.factor(Class),
                                                linetype = "Model Implied Mean Change from Baseline (TVC Effect Included)"), linewidth = 0.8)) +
           (if (tvc) geom_point(data = full, aes(x = time, y = value, color = as.factor(Class)), inherit.aes = FALSE, size = 1.5)) +
           labs(x = xlab, y = paste0("Change from baseline of ", outcome), color = "Class") +
           scale_linetype_manual(values = c("Model Implied Change from Baseline" = "solid",
-                                           "Smooth Line of Observed Change from Baseline" = "twodash",
+                                           "Observed Change from Baseline" = "twodash",
                                            "95% Pointwise Confidence Interval on Model Implied Change from Baseline" = "dotdash",
                                              if (tvc) c("Model Implied Mean Change from Baseline (TVC Effect Included)" = "dashed")), labels = lt_labels) +
           scale_x_continuous(breaks = ceiling(seq(from = min(dat_est$time), to = max(dat_est$time), length.out = length(records)))) +
@@ -934,6 +954,14 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
         figure <- list(fig.CHG_BL, fig.SLP)
       }
     }
+  }
+  if (y_model == "LGCM" && length(records) == 1L){
+    x_scale <- figure[[1]]$scales$get_scales("x")
+    x_scale$breaks <- sort(unique(c(figure[[1]]$data$time, if (tvc) full$time)))
+    figure[[1]]$labels$caption <- paste0(
+      "Dots show the fitted mean. Vertical bars show its 95% pointwise confidence interval.",
+      if (tvc) " Triangles include the TVC effect."
+    )
   }
   if (y_model == "LCSM" && curveFun %in% c("nonparametric", "NonP")){
     rate_scale <- figure[[2]]$scales$get_scales("x")

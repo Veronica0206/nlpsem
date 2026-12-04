@@ -108,39 +108,48 @@ at the interval's ending time. Nonparametric rate plots show each rate as a hori
 corresponding interval. Their intervals propagate the joint covariance of these contrasts. Waves
 may be selected in fitted order or its reverse; arbitrary reorderings and repeated waves are rejected.
 For two selected waves, the single interval is displayed as a point with a vertical confidence interval.
-An observed mean is shown as a cross when only one distinct observation time is available for smoothing.
-Otherwise, observed curves use the default smoother of \pkg{ggplot2}: loess for smaller groups
-and a generalized additive model from \pkg{mgcv} when the largest group has at least 1,000 observations.
-With ggplot2 versions that make mgcv optional, an unavailable mgcv causes a linear-model fallback.
-Install mgcv to reproduce the default large-group observed curves. This smoother does not affect
-the fitted model-implied curves or their confidence intervals.
+For one selected growth-curve wave, a dot shows the fitted level at the mean time of that wave,
+with a vertical bar for its 95\% pointwise confidence interval when available. Known groups use their
+own mean time at that wave; mixture classes share the pooled mean time.
+Change-score plots require at least two distinct fitted waves.
+For the observed curve, only finite time and outcome pairs contribute. The method depends on
+the largest group size and the fewest distinct usable times in any represented group.
+With one distinct time in any group, crosses show the group means at each observed time.
+With two to four distinct times, lines connect the occasion means. The same lines are used
+with five to nine distinct times if the largest group has at least 1,000 observations.
+Otherwise \pkg{ggplot2} uses loess for smaller groups and a generalized additive model
+from \pkg{mgcv} for groups of 1,000 or more (based on the largest group).
+Current versions of ggplot2 use a linear model when the GAM is selected and mgcv is unavailable.
+These smoothing choices apply only to the observed curve.
 }
 \examples{
 # Fitted models shipped with the package
+# Show the OpenMx version advisory only once for these saved fits.
+source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), local = TRUE)
 load(system.file("extdata", "getLGCM_examples.RData", package = "nlpsem"))
 # Single-group bilinear spline latent growth curve model with time-invariant covariates
-Figure1 <- getFigure(
+Figure1 <- with_saved_fit(getFigure(
   model = Math_LGCM_TIC_BLS_f@mxOutput, sub_Model = "LGCM", y_var = "M", curveFun = "BLS",
   y_model = "LGCM", t_var = "T", records = 1:9, xstarts = xstarts, xlab = "Month",
   outcome = "Mathematics"
-)
+))
 show(Figure1)
 # Three-class mixture of bilinear spline models
 load(system.file("extdata", "getMIX_examples.RData", package = "nlpsem"))
-Figure2 <- getFigure(
+Figure2 <- with_saved_fit(getFigure(
   model = Math_BLS_LGCM3@mxOutput, nClass = 3, sub_Model = "LGCM", y_var = "M",
   curveFun = "BLS", y_model = "LGCM", t_var = "T", records = 1:9, xstarts = xstarts,
   xlab = "Month", outcome = "Mathematics"
-)
+))
 show(Figure2)
 # Longitudinal mediation model: one figure per process (outcome, mediator)
 load(system.file("extdata", "getMediation_examples.RData", package = "nlpsem"))
-Figure3 <- getFigure(
+Figure3 <- with_saved_fit(getFigure(
   model = Med2_LGCM_BLS@mxOutput, sub_Model = "MED", y_var = "M", m_var = "R",
   x_type = "baseline", x_var = "ex1", curveFun = "BLS", t_var = rep("T", 2),
   records = list(1:9, 1:9), xstarts = xstarts, xlab = "Month",
   outcome = c("Mathematics", "Reading")
-)
+))
 show(Figure3)
 }
 \seealso{
