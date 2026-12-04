@@ -8,6 +8,8 @@
 * `mgcv` is declared in `Suggests`. `getFigure()` draws the observed curve with
   the default smoother of ggplot2, which uses `mgcv` for groups of 1,000 or more
   observations.
+* The example guides state that OpenMx prints this version advisory for the
+  saved fits and leave it out of their rendered output.
 
 # nlpsem 1.0.0
 

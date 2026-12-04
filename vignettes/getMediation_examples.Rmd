@@ -16,6 +16,15 @@ knitr::opts_chunk$set(
 )
 has_data <- nzchar(system.file("extdata", "getMediation_examples.RData", package = "nlpsem"))
 knitr::opts_chunk$set(eval = has_data)
+# OpenMx warns on each call when its minor version differs from the one that created the saved
+# fits. The paragraph below says so once; the repeated advisory is left out of the rendered output.
+local({
+  default_warning <- knitr::knit_hooks$get("warning")
+  knitr::knit_hooks$set(warning = function(x, options) {
+    x <- x[!grepl("with a model created by OpenMx version", x, fixed = TRUE)]
+    if (length(x)) default_warning(x, options) else ""
+  })
+})
 ```
 
 The saved examples below were generated with nlpsem 1.0.0.9006; `extdata/REGENERATED.txt`
@@ -28,7 +37,9 @@ numerical Hessian is indefinite and three standard errors are unavailable, so
 Rendering this guide does not refit its disabled model-fitting chunks. Refit with the current version
 for a new analysis, use `getDiagnostics()` to check admissibility and uncertainty, and
 compare multiple starts for difficult nonlinear or mixture models. These examples are
-not evidence of numerical qualification.
+not evidence of numerical qualification. OpenMx prints a version advisory on each call when
+its installed minor version differs from the one that created the saved fits (OpenMx
+2.22.11); the advisory is left out of the output shown here.
 
 ## Load nlpsem package, dependent packages and set CSOLNP as the optimizer
 ```{r, message = FALSE}
