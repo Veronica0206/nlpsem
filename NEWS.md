@@ -10,7 +10,7 @@
   observations.
 * The example guides state that OpenMx prints this version advisory for the
   saved fits and leave it out of their rendered output.
-* The numerical reference tests allow retries for two mediation cases whose
+* The numerical reference tests allow retries for three mediation cases whose
   raw-scale Hessians are sensitive to the OpenMx build. All convergence,
   admissibility, Hessian, standard-error and numerical-agreement checks remain
   in force. The raw-scale comparison in the standardization test now requests
