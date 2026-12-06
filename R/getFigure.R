@@ -39,7 +39,8 @@
 #' These smoothing choices apply only to the observed curve.
 #'
 #' @param model A fitted mxModel object. Specifically, this should be the \code{mxOutput} slot from the result returned by
-#' one of the estimation functions provided by this package.
+#' one of the estimation functions provided by this package. The pointwise confidence intervals need the standard
+#' errors of the fit, so a model fitted with \code{mxOption(NULL, "Standard Errors", "No")} cannot be plotted.
 #' @param nClass An integer specifying the number of latent classes for the mixture model or manifested classes for multiple
 #' group model. Default is \code{NULL}, indicating a single-group model.
 #' @param cluster_TIC A string or character vector representing the column name(s) for time-invariant covariate(s)
@@ -118,6 +119,11 @@
 getFigure <- function(model, nClass = NULL, cluster_TIC = NULL, grp_var = NULL, sub_Model, y_var,
                       curveFun, y_model = NULL, t_var, records, m_var = NULL, x_type = NULL, x_var = NULL,
                       xstarts, xlab = "Time", outcome = "Process"){
+  if (.lacks_parameter_cov(model)){
+    stop("getFigure() needs the standard errors of the fitted model for the pointwise confidence intervals, ",
+         "and this model has none. OpenMx leaves them out when its \"Standard Errors\" option is \"No\" ",
+         "(see mxOption()); refit the model with that option set to \"Yes\" to draw the figure.", call. = FALSE)
+  }
   if (sub_Model == "MGM" && length(y_var) != length(outcome)){
     stop("Please ensure provide a name for each longitudinal process!")
   }

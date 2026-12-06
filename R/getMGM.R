@@ -33,7 +33,9 @@
 #' fallback.
 #' @param res_cor An optional numeric value or vector for user-specified residual correlation between any two longitudinal outcomes
 #' to calculate the corresponding initial value. Default is \code{NULL}, in which case data-driven residual correlation estimation
-#' is used. If data-driven estimation fails, a heuristic of \code{0.3} is applied as fallback.
+#' is used. If data-driven estimation fails, a heuristic of \code{0.3} is applied as fallback. A single value is used for
+#' every pair of outcomes. A vector gives the pairs in the order of \code{y_var}, that is (1, 2), (1, 3), ..., (2, 3), ...;
+#' a shorter vector is recycled.
 #' @param tries An integer specifying the number of additional optimization attempts. Default is \code{NULL}.
 #' @param OKStatus An integer (vector) specifying acceptable status codes for convergence. Default is \code{0}.
 #' @param jitterD A string specifying the distribution for jitter. Supported values are: \code{"runif"} (uniform
@@ -41,6 +43,8 @@
 #' @param loc A numeric value representing the location parameter of the jitter distribution. Default is \code{1}.
 #' @param scale A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+#' The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+#' \code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
 #'
@@ -159,7 +163,7 @@ getMGM <- function(dat, t_var, y_var, curveFun, intrinsic = TRUE, records, y_mod
                                records = records, y_model = y_model, starts = starts))
   model <- fit_std$model
   metadata$fitting$standardization <- fit_std$standardization
-  if(paramOut){
+  if(paramOut && .estimates_available(model)){
     if (is.null(names)) names <- .auto_names_MGM(curveFun, intrinsic, y_var, records, y_model)
     MGM_output <- getMGM.output(model = model, y_var = y_var, records = records, curveFun = curveFun, y_model = y_model,
                                 names = names)

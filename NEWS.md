@@ -11,6 +11,17 @@
   when retrieving residual variances and covariances. Longitudinal mediation
   models now identify prefix combinations that would give two distinct
   covariances the same OpenMx parameter label and ask for a different prefix.
+* A single `res_cor` value starts every residual correlation. In 1.0.0,
+  longitudinal mediation models and multivariate models with three or more
+  outcomes gave the value to the first pair of processes and started the other
+  residual covariances at zero. A vector shorter than the number of pairs is
+  recycled.
+* With OpenMx standard errors switched off
+  (`mxOption(NULL, "Standard Errors", "No")`), a fitting function called with
+  `paramOut = TRUE` returns the fitted model without the estimate table and
+  warns. In 1.0.0 the call stopped after the model had been fitted.
+  `getFigure()` and `plot()` stop with a message that names the missing
+  standard errors.
 * Growth-curve plots can display a single selected wave and include the last
   selected wave mean even when the time span is shorter than a grid step.
   With two to four

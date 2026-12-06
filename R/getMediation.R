@@ -30,7 +30,8 @@
 #' for a linear model, or knot-level variance for a bilinear spline model.
 #' @param res_cor An optional numeric value or vector for user-specified residual correlation between any two longitudinal processes
 #' to calculate the corresponding initial value. Default is \code{NULL}, in which case the residual correlations start at
-#' \code{0.3}.
+#' \code{0.3}. A single value is used for every pair of processes. With a longitudinal predictor there are three pairs, in
+#' the order outcome--mediator, outcome--predictor, mediator--predictor; a shorter vector is recycled.
 #' @param tries An integer specifying the number of additional optimization attempts. Default is \code{NULL}.
 #' @param OKStatus An integer (vector) specifying acceptable status codes for convergence. Default is \code{0}.
 #' @param jitterD A string specifying the distribution for jitter. Supported values are: \code{"runif"} (uniform
@@ -38,6 +39,8 @@
 #' @param loc A numeric value representing the location parameter of the jitter distribution. Default is \code{1}.
 #' @param scale A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+#' The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+#' \code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
 #' Custom names replace the automatic row labels in the same order.
@@ -144,7 +147,7 @@ getMediation <- function(dat, t_var, y_var, m_var, x_type, x_var, curveFun, reco
   else{
     model <- mxRun(model_mx)
   }
-  if(paramOut){
+  if(paramOut && .estimates_available(model)){
     if (is.null(names)) names <- .auto_names_MED(curveFun, x_type, x_var, m_var, y_var)
     MED_output <- getMED.output(model = model, y_var = y_var, m_var = m_var, x_type = x_type, x_var = x_var,
                                 curveFun = curveFun, names = names)

@@ -68,6 +68,8 @@
 #' class. Applicable when the sub_Model is \code{"TVC"} (when \code{decompose != 0}), \code{"MGM"}, or \code{"MED"}. Default is
 #' \code{NULL}, in which case the residual correlations of \code{"TVC"} and \code{"MGM"} models are estimated from the
 #' per-person curve residuals (with \code{0.3} as fallback) and those of \code{"MED"} models start at \code{0.3}.
+#' Within a class, a single value is used for every pair of processes and a shorter vector is recycled; the pairs follow
+#' the order given for \code{\link{getMGM}} and \code{\link{getMediation}}.
 #' @param tries An integer specifying the number of additional optimization attempts. Default is \code{NULL}.
 #' @param OKStatus An integer (vector) specifying acceptable status codes for convergence. Default is \code{0}.
 #' @param jitterD A string specifying the distribution for jitter. Supported values are: \code{"runif"} (uniform
@@ -75,6 +77,8 @@
 #' @param loc A numeric value representing the location parameter of the jitter distribution. Default is \code{1}.
 #' @param scale A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+#' The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+#' \code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
 #' Custom names replace the automatic within-group row labels in the same order, before the group prefix is added.
@@ -217,7 +221,7 @@ getMGroup <- function(dat, grp_var, sub_Model, t_var, records, y_var, curveFun, 
   model <- fit_std$model
   metadata$fitting$standardization <- fit_std$standardization
   ## Print out the point estimates and standard errors for the parameters of interest
-  if(paramOut){
+  if(paramOut && .estimates_available(model)){
     if (is.null(names)) {
       names <- .auto_names_subModel(sub_Model, curveFun, intrinsic, growth_TIC,
                                      records, y_model, decompose, y_var, m_var, x_type, x_var)

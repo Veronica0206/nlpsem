@@ -63,7 +63,8 @@ for a linear model, or knot-level variance for a bilinear spline model.}
 
 \item{res_cor}{An optional numeric value or vector for user-specified residual correlation between any two longitudinal processes
 to calculate the corresponding initial value. Default is \code{NULL}, in which case the residual correlations start at
-\code{0.3}.}
+\code{0.3}. A single value is used for every pair of processes. With a longitudinal predictor there are three pairs, in
+the order outcome--mediator, outcome--predictor, mediator--predictor; a shorter vector is recycled.}
 
 \item{tries}{An integer specifying the number of additional optimization attempts. Default is \code{NULL}.}
 
@@ -76,7 +77,9 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 
 \item{scale}{A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.}
 
-\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
+\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+\code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
 meaningful names are automatically generated based on the model configuration.
