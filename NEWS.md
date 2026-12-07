@@ -35,6 +35,15 @@
 * The numerical reference tests exercise the existing retry option on three
   mediation models and check individual fitted coefficients, convergence,
   admissibility, likelihood, Hessians and standard-error availability.
+* `getMIX()` stops when a `cluster_TIC` column is also a variable of the
+  class-specific models: an outcome, a mediator, a predictor, a time-varying
+  covariate or a growth TIC. Each class gives these variables a distribution of
+  their own, so with one column in both roles the fitted objective was not a
+  likelihood, and the reported log-likelihood, information criteria and
+  likelihood-ratio comparisons were not valid. Earlier versions fitted such a
+  model without a message; users who named one column in both roles should
+  refit with the column in one role. A time variable can still predict class
+  membership.
 
 # nlpsem 1.0.0
 

@@ -305,6 +305,49 @@ validate_columns <- function(dat, t_var, y_var, records,
   invisible(NULL)
 }
 
+#' Check that class-membership predictors are separate from the modeled variables
+#'
+#' Each class-specific model gives its outcomes, mediators, predictors, time-varying covariates and
+#' growth TICs a distribution of their own, and the class-membership model conditions on
+#' \code{cluster_TIC}. With one column in both roles the mixture objective is not a density, so the
+#' specification is rejected. Time variables enter as definition variables and may also predict
+#' class membership.
+#'
+#' @param cluster_TIC Optional character vector of cluster TIC column names.
+#' @param sub_Model A string naming the class-specific model.
+#' @param y_var A string or character vector of outcome variable prefix(es).
+#' @param records A numeric vector or list of numeric vectors specifying wave indices.
+#' @param growth_TIC Optional character vector of TIC column names.
+#' @param TVC Optional string specifying the TVC variable prefix.
+#' @param m_var Optional string specifying the mediator variable prefix.
+#' @param x_var Optional string specifying the predictor variable prefix.
+#' @param x_type Optional string indicating the predictor type ("baseline" or "longitudinal").
+#' @keywords internal
+#' @noRd
+validate_cluster_TIC_roles <- function(cluster_TIC, sub_Model, y_var, records, growth_TIC = NULL,
+                                       TVC = NULL, m_var = NULL, x_var = NULL, x_type = NULL) {
+  if (is.null(cluster_TIC)) return(invisible(NULL))
+  # Columns of one prefix over its record set (record set i when records is a list)
+  cols <- function(prefix, i) {
+    waves <- if (is.list(records)) { if (i <= length(records)) records[[i]] } else records
+    if (is.null(prefix) || is.null(waves)) character(0) else paste0(prefix, waves)
+  }
+  modeled <- switch(sub_Model,
+    LGCM = , LCSM = c(cols(y_var, 1), growth_TIC),
+    TVC = c(cols(y_var, 1), cols(TVC, 1), growth_TIC),
+    MGM = unlist(lapply(seq_along(y_var), function(i) cols(y_var[i], i))),
+    MED = c(cols(y_var, 1), cols(m_var, 2),
+            if (identical(x_type, "baseline")) x_var else cols(x_var, 3)))
+  shared <- intersect(cluster_TIC, modeled)
+  if (length(shared) > 0) {
+    stop("cluster_TIC names column(s) that the class-specific models also model: ",
+         paste(shared, collapse = ", "), ". A class-membership predictor cannot also be an outcome, ",
+         "a mediator, a predictor, a time-varying covariate or a growth TIC, because the mixture ",
+         "likelihood would not be a proper density. Name each column in one role.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 #' Recode a grouping variable to consecutive integer codes 1..K
 #'
 #' Multiple-group helpers select each group with \code{dat[, grp_var] == k}, so the codes must be

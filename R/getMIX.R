@@ -17,7 +17,9 @@
 #' score models with a time-varying covariate), \code{"MGM"} (for multivariate latent growth curve models or latent change score models),
 #' and \code{"MED"} (for longitudinal mediation models).
 #' @param cluster_TIC A string or character vector representing the column name(s) for time-invariant covariate(s) indicating cluster
-#' formations. Default is \code{NULL}, indicating no such time-invariant covariates are present in the model.
+#' formations. Default is \code{NULL}, indicating no such time-invariant covariates are present in the model. A column named
+#' here cannot also be a variable of the class-specific models: an outcome, a mediator, a predictor, a time-varying covariate
+#' or a growth TIC named in \code{growth_TIC}.
 #' @param t_var A string specifying the prefix of the column names corresponding to the time variable for each study wave.
 #' This applies when \code{sub_Model} is \code{"LGCM"}, \code{"LCSM"} or \code{"TVC"}. For \code{sub_Model} being \code{"MGM"}
 #' or \code{"MED"}, \code{t_var} should be a string vector where each element corresponds to the time variable prefix for each
@@ -186,6 +188,9 @@ getMIX <- function(dat, prop_starts, sub_Model, cluster_TIC = NULL, t_var, recor
   validate_columns(dat, t_var = t_var, y_var = y_var, records = records,
                    growth_TIC = growth_TIC, TVC = TVC, m_var = m_var,
                    x_var = x_var, x_type = x_type, cluster_TIC = cluster_TIC)
+  validate_cluster_TIC_roles(cluster_TIC, sub_Model = sub_Model, y_var = y_var, records = records,
+                             growth_TIC = growth_TIC, TVC = TVC, m_var = m_var, x_var = x_var,
+                             x_type = x_type)
   if (identical(sub_Model, "MGM")) validate_mgm_names(y_var, y_model)
   nClass <- length(prop_starts)
   if (paramOut && !is.null(names)) {

@@ -45,7 +45,9 @@ score models with a time-varying covariate), \code{"MGM"} (for multivariate late
 and \code{"MED"} (for longitudinal mediation models).}
 
 \item{cluster_TIC}{A string or character vector representing the column name(s) for time-invariant covariate(s) indicating cluster
-formations. Default is \code{NULL}, indicating no such time-invariant covariates are present in the model.}
+formations. Default is \code{NULL}, indicating no such time-invariant covariates are present in the model. A column named
+here cannot also be a variable of the class-specific models: an outcome, a mediator, a predictor, a time-varying covariate
+or a growth TIC named in \code{growth_TIC}.}
 
 \item{t_var}{A string specifying the prefix of the column names corresponding to the time variable for each study wave.
 This applies when \code{sub_Model} is \code{"LGCM"}, \code{"LCSM"} or \code{"TVC"}. For \code{sub_Model} being \code{"MGM"}
