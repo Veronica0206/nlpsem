@@ -110,8 +110,10 @@ getEstimateStats <- function(model = NULL, est_in = NULL, p_values = TRUE, CI = 
   # Helper: compute Wald CIs
   .add_wald_CI <- function(est_out, est_in, conf.level) {
     z <- qnorm(1 - (1 - conf.level)/2)
-    est_out$wald_lbound <- est_in[, 2] - z * est_in[, 3]
-    est_out$wald_ubound <- est_in[, 2] + z * est_in[, 3]
+    # A zero standard error carries no uncertainty estimate: no limits, as with its p-value
+    se <- ifelse(est_in[, 3] == 0, NA_real_, est_in[, 3])
+    est_out$wald_lbound <- est_in[, 2] - z * se
+    est_out$wald_ubound <- est_in[, 2] + z * se
     est_out
   }
   # Helper: compute likelihood-based CIs

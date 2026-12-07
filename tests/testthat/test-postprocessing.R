@@ -25,6 +25,14 @@ test_that("getEstimateStats computes Wald CIs and formatted p-values", {
   expect_equal(wald["c", "p.value"], ">0.9999")
 })
 
+test_that("getEstimateStats gives no Wald limits for a zero standard error", {
+  est <- data.frame(Name = c("a", "b"), Estimate = c(50.0520363, 2.5), SE = c(0, 0.1))
+  wald <- getEstimateStats(est_in = est, CI_type = "Wald")@wald
+  expect_true(all(is.na(wald["a", c("p.value", "wald_lbound", "wald_ubound")])))
+  expect_equal(unlist(wald["b", c("wald_lbound", "wald_ubound")], use.names = FALSE),
+               2.5 + c(-1, 1) * qnorm(0.975) * 0.1)
+})
+
 test_that("getEstimateStats rejects an unrecognized CI_type informatively", {
   est <- data.frame(Name = "a", Estimate = 1, SE = 0.1)
   expect_error(getEstimateStats(est_in = est, CI_type = "wald"), "should be one of")
