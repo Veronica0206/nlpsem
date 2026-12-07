@@ -368,3 +368,49 @@ test_that("bilinear spline knot starts use the profiled common knot", {
   expect_equal(mean(gf$gamma, na.rm = TRUE), knot)
   expect_true(is.na(nlpsem:::.bls_profile_knot(as.data.frame(y[1:5, ]), as.data.frame(tm[1:5, ]))))
 })
+
+test_that("mixture starting values read a data column called label as supplied", {
+  set.seed(7)
+  n <- 80
+  cls <- rep(0:1, each = n / 2)
+  x <- rnorm(n, ifelse(cls == 1, 1, -1))
+  dat <- data.frame(x = x, label = x)
+  for (j in 1:4) {
+    dat[[paste0("T", j)]] <- j - 1
+    dat[[paste0("Y", j)]] <- 10 + 5 * cls + x + (1 + 0.5 * cls) * (j - 1) + rnorm(n)
+  }
+  init <- function(growth_TIC = NULL, cluster_TIC = NULL) {
+    set.seed(3)
+    nlpsem:::getMIX.initial(dat = dat, nClass = 2, prop_starts = c(0.5, 0.5), sub_Model = "LGCM",
+                            cluster_TIC = cluster_TIC, t_var = "T", records = 1:4, y_var = "Y", curveFun = "LIN",
+                            m_var = NULL, x_var = NULL, x_type = NULL, TVC = NULL, decompose = NULL,
+                            growth_TIC = growth_TIC, res_scale = NULL, res_cor = NULL, intrinsic = FALSE)
+  }
+  # The same values under the names "label" and "x" give the same starting values in either role.
+  growth_label <- init(growth_TIC = "label")
+  expect_equal(growth_label, init(growth_TIC = "x"), ignore_attr = TRUE)
+  expect_gt(min(sapply(growth_label[1:2], function(s) min(diag(as.matrix(s$TIC_starts$covMatrix))))), 0)
+  cluster_label <- init(cluster_TIC = "label")
+  expect_equal(cluster_label, init(cluster_TIC = "x"), ignore_attr = TRUE)
+  expect_lt(max(abs(cluster_label[[3]])), 10)
+  # The provisional classes are returned apart from the data.
+  expect_true(all(attr(growth_label, "provisional_classes") %in% 1:2))
+  # A baseline mediation predictor, with mediator columns added to the same data.
+  med <- function(x_var) {
+    set.seed(3)
+    nlpsem:::getMIX.initial(dat = dat, nClass = 2, prop_starts = c(0.5, 0.5), sub_Model = "MED", cluster_TIC = NULL,
+                            t_var = c("T", "T"), records = list(1:4, 1:4), y_var = "Y", curveFun = "LIN",
+                            m_var = "M", x_var = x_var, x_type = "baseline", TVC = NULL, decompose = NULL,
+                            growth_TIC = NULL, res_scale = NULL, res_cor = NULL)
+  }
+  for (j in 1:4) dat[[paste0("M", j)]] <- 5 + 2 * cls + 0.5 * x + (1 + 0.3 * cls) * (j - 1) + rnorm(n, 0, 0.7)
+  expect_equal(suppressWarnings(med("label")), suppressWarnings(med("x")), ignore_attr = TRUE)
+})
+
+test_that("cluster TIC starts take the provisional classes apart from a predictor called label", {
+  classes <- c(1, 1, 1, 2, 2, 2)
+  dat <- data.frame(label = c(-2, -1, 0, 0.5, 1, 2), gx1 = c(-2, -1, 0, 0.5, 1, 2))
+  as_label <- nlpsem:::.cluster_tic_weight_starts(dat, "label", nClass = 2, labels = classes)
+  expect_equal(as_label, nlpsem:::.cluster_tic_weight_starts(dat, "gx1", nClass = 2, labels = classes))
+  expect_true(all(is.finite(as_label)))
+})
