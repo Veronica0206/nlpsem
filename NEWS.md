@@ -47,6 +47,8 @@
 * `getEstimateStats()` returns missing Wald limits, as it already returned a
   missing p-value, for a row with a zero standard error in a supplied estimate
   table. Earlier versions returned an interval of zero width.
+* `ggplot2 (>= 3.4.0)` and `tidyr (>= 1.0.0)` are declared as minimum versions:
+  the plots use `linewidth` and the reshaping code uses `pivot_longer()`.
 
 # nlpsem 1.0.0
 
