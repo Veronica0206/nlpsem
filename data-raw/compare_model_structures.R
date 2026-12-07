@@ -8,6 +8,10 @@
 # cross-platform roundoff in numeric matrix values/bounds and data checksums only.
 # ADD1 constants, types,
 # dimensions, free masks, labels, and formulas remain exact.
+# Since 1.0.1 getMIX() stops when a class-membership predictor is also a variable
+# of the class-specific models. The grid has 14 such cases (cluster_TIC "gx1"
+# with growth TICs "ex1" and "gx1"). Each must stop with that message; their
+# historical structures are not compared.
 compare_model_structures <- function(baseline, current, expected_count = 688L,
                                      numeric_tolerance = 1e-10) {
   if (!is.numeric(numeric_tolerance) || length(numeric_tolerance) != 1L ||
@@ -20,6 +24,20 @@ compare_model_structures <- function(baseline, current, expected_count = 688L,
   if (is.null(names(baseline)) || anyDuplicated(names(baseline)) ||
       !identical(names(baseline), names(current))) {
     stop("Model names differ or are not unique")
+  }
+  # Approved stops of the cluster_TIC role check: only these identifiers, only
+  # this message naming gx1. A model built for one of them fails the gate, as
+  # does any other error. The baseline entry then stands in for the comparison
+  # below and the case is counted on its own.
+  role_rejected <- grepl("^MIXc_(LGCM|LCSM)_[A-Za-z]+_[fr]_tic2$", names(baseline))
+  role_stop <- "cluster_TIC names column(s) that the class-specific models also model: gx1."
+  for (id in names(baseline)[role_rejected]) {
+    message <- current[[id]]$error
+    if (!is.null(baseline[[id]]$error) || !is.character(message) || length(message) != 1L ||
+        !startsWith(message, role_stop)) {
+      stop("Expected the cluster_TIC role check to reject ", id)
+    }
+    current[[id]] <- baseline[[id]]
   }
   renamed <- character()
   mediation_starts <- character()
@@ -166,7 +184,8 @@ compare_model_structures <- function(baseline, current, expected_count = 688L,
     had_mediation_starts[id] <- length(mediation_starts) > before_mediation
     had_lcsm_means[id] <- length(lcsm_means) > before_lcsm
   }
-  exact <- vapply(names(baseline), function(id) identical(baseline[[id]], current[[id]]), logical(1))
+  exact <- vapply(names(baseline), function(id) identical(baseline[[id]], current[[id]]), logical(1)) &
+    !role_rejected
   same_after_rename <- vapply(names(baseline), function(id) {
     identical(baseline[[id]], normalized[[id]])
   }, logical(1))
@@ -227,6 +246,7 @@ compare_model_structures <- function(baseline, current, expected_count = 688L,
       "; approved renames plus roundoff:", sum(both),
       "; approved MED starts plus roundoff:", sum(roundoff & had_mediation_starts),
       "; approved LCSM means plus roundoff:", sum(roundoff & had_lcsm_means),
+      "; approved cluster_TIC role stops:", sum(role_rejected),
       "; unexplained:", sum(!same), "\n")
   if (length(mediation_starts)) cat("Corrected MED start scopes:", paste(mediation_starts, collapse = ", "), "\n")
   if (length(lcsm_means)) cat("Corrected LCSM reporting scopes:", paste(lcsm_means, collapse = ", "), "\n")
@@ -249,6 +269,7 @@ compare_model_structures <- function(baseline, current, expected_count = 688L,
                  approved_lcsm_means = sum(same & had_lcsm_means),
                  lcsm_mean_scopes = lcsm_means, lcsm_means_only = sum(lcsm_only),
                  lcsm_means_and_roundoff = sum(roundoff & had_lcsm_means),
+                 role_stops = sum(role_rejected), role_stop_ids = names(baseline)[role_rejected],
                  roundoff_equivalent = sum(roundoff), renames_only = sum(rename_only),
                  roundoff_only = sum(roundoff_only), renames_and_roundoff = sum(both),
                  numeric_tolerance = numeric_tolerance, max_abs_roundoff = max_roundoff,

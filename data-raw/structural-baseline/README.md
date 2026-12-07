@@ -68,6 +68,15 @@ last mean factor now includes its covariate-induced deviation from the expansion
 point. Both formulas must match the specified transformation together; fitting
 equations, all other algebras and all matrix structure remain checked.
 
+Since 1.0.1 `getMIX()` stops when a class-membership predictor is also a
+variable of the class-specific models, because the mixture likelihood is then
+not a proper density. The historical grid has 14 such cases: the
+`MIXc_LGCM_*_tic2` and `MIXc_LCSM_*_tic2` specifications use `cluster_TIC = "gx1"`
+with growth TICs `ex1` and `gx1`. The replay records each stop, and the
+comparator requires exactly these 14 identifiers to stop with the role-check
+message naming `gx1`. A model built for one of them, or any other error, fails
+the gate. Their historical structures stay in the baseline and are not compared.
+
 The comparator requires all 688 model identifiers and separately reports exact
 matches, each approved change, roundoff alone and approved changes with roundoff.
 It also reports the largest accepted absolute and scaled
