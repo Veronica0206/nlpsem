@@ -27,9 +27,16 @@ test_that("model-based intervals work with an empty estimate table and default p
 
   profile <- getEstimateStats(model, fit@Estimates, CI_type = "likelihood")
   expect_identical(rownames(profile@likelihood), "center")
-  delta <- qnorm(.975) / sqrt(nrow(dat))
-  expect_equal(unlist(profile@likelihood[1, ], use.names = FALSE),
-               mean(dat$score) + c(0, -delta, delta), tolerance = 1e-4)
+  center <- mean(dat$score)
+  expect_equal(profile@likelihood$Estimate, center, tolerance = 1e-5)
+  limits <- c(profile@likelihood$lik_lbound, profile@likelihood$lik_ubound)
+  expect_lt(limits[1], center)
+  expect_gt(limits[2], center)
+  # For a normal mean with variance fixed at one, the likelihood-ratio statistic
+  # is n * (limit - center)^2. Check each numerical endpoint's implied confidence
+  # level to within 0.2 percentage points across OpenMx optimizers.
+  coverage <- pchisq(nrow(dat) * (limits - center)^2, df = 1)
+  expect_true(all(abs(coverage - .95) < .002))
   expect_equal(nrow(profile@wald), 0L)
 
   boot <- getEstimateStats(model, CI_type = "bootstrap", rep = 4)
