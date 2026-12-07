@@ -48,7 +48,7 @@
     "replay_contract": "Rebuild through current public wrappers using stored data, specifications and explicit starts; verify all wrappers record the exact supplied starts as user inputs.",
     "scope": "Construction agreement under identical inputs; automatic initialization remains exercised separately by regular and numerical fitting tests.",
     "original_capture_fixture_sha256": "5243c3f07107bdf56fb2db3fe37c83279e698d23d0167daa390f043b21f76358",
-    "current_generator_sha256": "68269490dc2aba1b3ab6820cac03572d5684c3bc5fe3c875a63685249b9047a8",
+    "current_generator_sha256": "6711852685b01835c596bdf1be5508c7faaf2e5bdf9aaa6998164c63799a2c1b",
     "metadata_repack": "Replaced raw sessionInfo metadata with portable version/platform strings. Data, specifications, starting values, and all other fields were independently asserted identical to the exact-baseline-verified capture; serialized private-path scan passed."
   }
 }

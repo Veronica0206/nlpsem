@@ -79,3 +79,33 @@ test_that("validate_columns checks cluster_TIC columns", {
     "Column\\(s\\) not found in data:.*gx2"
   )
 })
+
+test_that("a class-membership predictor cannot also be a variable of the class-specific models", {
+  roles <- function(...) nlpsem:::validate_cluster_TIC_roles(...)
+  expect_silent(roles(NULL, sub_Model = "LGCM", y_var = "Y", records = 1:3, growth_TIC = "x"))
+  expect_silent(roles("z", sub_Model = "LGCM", y_var = "Y", records = 1:3, growth_TIC = "x"))
+  # A time variable is a definition variable and may also predict class membership.
+  expect_silent(roles("T3", sub_Model = "LGCM", y_var = "Y", records = 1:3, growth_TIC = "x"))
+  expect_error(roles(c("z", "x"), sub_Model = "LGCM", y_var = "Y", records = 1:3, growth_TIC = "x"),
+               "also model: x\\.")
+  expect_error(roles("Y1", sub_Model = "LCSM", y_var = "Y", records = 1:3), "also model: Y1\\.")
+  expect_error(roles(c("W2", "x"), sub_Model = "TVC", y_var = "Y", records = 1:3, TVC = "W",
+                     growth_TIC = "x"), "also model: W2, x\\.")
+  # Multivariate and mediation models: each process has its own record set.
+  expect_error(roles("M3", sub_Model = "MGM", y_var = c("R", "M"), records = list(1:2, 1:3)),
+               "also model: M3\\.")
+  expect_silent(roles("R3", sub_Model = "MGM", y_var = c("R", "M"), records = list(1:2, 1:3)))
+  expect_error(roles("x", sub_Model = "MED", y_var = "Y", m_var = "M", x_var = "x", x_type = "baseline",
+                     records = list(1:3, 1:3)), "also model: x\\.")
+  expect_error(roles(c("M2", "X3"), sub_Model = "MED", y_var = "Y", m_var = "M", x_var = "X",
+                     x_type = "longitudinal", records = list(1:3, 1:3, 1:3)), "also model: M2, X3\\.")
+})
+
+test_that("getMIX() rejects a column in both roles before any fitting", {
+  dat <- data.frame(T1 = 0, T2 = 1, T3 = 2, Y1 = 1, Y2 = 2, Y3 = 3, x = 0.5)
+  call <- function(...) getMIX(dat = dat, prop_starts = c(0.5, 0.5), sub_Model = "LGCM", t_var = "T",
+                               y_var = "Y", records = 1:3, curveFun = "LIN", intrinsic = FALSE, ...)
+  expect_error(call(cluster_TIC = "x", growth_TIC = "x"),
+               "cluster_TIC names column\\(s\\) that the class-specific models also model: x\\.")
+  expect_error(call(cluster_TIC = "Y1"), "also model: Y1\\.")
+})

@@ -35,6 +35,20 @@
 * The numerical reference tests exercise the existing retry option on three
   mediation models and check individual fitted coefficients, convergence,
   admissibility, likelihood, Hessians and standard-error availability.
+* `getMIX()` stops when a `cluster_TIC` column is also a variable of the
+  class-specific models: an outcome, a mediator, a predictor, a time-varying
+  covariate or a growth TIC. Each class gives these variables a distribution of
+  their own, so with one column in both roles the fitted objective was not a
+  likelihood, and the reported log-likelihood, information criteria and
+  likelihood-ratio comparisons were not valid. Earlier versions fitted such a
+  model without a message; users who named one column in both roles should
+  refit with the column in one role. A time variable can still predict class
+  membership.
+* `getEstimateStats()` returns missing Wald limits, as it already returned a
+  missing p-value, for a row with a zero standard error in a supplied estimate
+  table. Earlier versions returned an interval of zero width.
+* `ggplot2 (>= 3.4.0)` and `tidyr (>= 1.0.0)` are declared as minimum versions:
+  the plots use `linewidth` and the reshaping code uses `pivot_longer()`.
 
 # nlpsem 1.0.0
 

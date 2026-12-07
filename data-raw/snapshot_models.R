@@ -115,9 +115,14 @@ for (id in names(specs)) {
        trace = paste(vapply(calls, function(cl) substr(paste(deparse(cl), collapse = " "), 1, 160), ""), collapse = "\n")))
   snap[[id]] <- res
 }
+# getMIX() stops when a class-membership predictor is also a variable of the class-specific
+# models. Such stops are recorded in the snapshot and are not construction errors here;
+# compare_model_structures.R decides which identifiers may stop.
+role_stop <- "cluster_TIC names column(s) that the class-specific models also model: "
+role_stops <- vapply(snap, function(x) !is.null(x$error) && startsWith(x$error, role_stop), logical(1))
+errs <- names(snap)[vapply(snap, function(x) !is.null(x$error), logical(1)) & !role_stops]
 cat("built", length(snap), "specs in", round(as.numeric(Sys.time() - t0, units = "mins"), 1), "min;",
-    sum(vapply(snap, function(x) !is.null(x$error), logical(1))), "errors\n")
-errs <- names(snap)[vapply(snap, function(x) !is.null(x$error), logical(1))]
+    length(errs), "errors;", sum(role_stops), "cluster_TIC role stops\n")
 for (e in errs) cat("  ERROR", e, ":", substr(snap[[e]]$error, 1, 120), "\n")
 saveRDS(snap, out); cat("written", out, "\n")
 

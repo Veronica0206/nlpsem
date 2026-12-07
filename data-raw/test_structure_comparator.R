@@ -142,6 +142,37 @@ pass("default gate requires the complete 688-model grid", {
                       error = function(e) conditionMessage(e))
   stopifnot(grepl("Expected 688 model structures", message, fixed = TRUE))
 })
+role_stop <- paste0("cluster_TIC names column(s) that the class-specific models also model: gx1. ",
+                    "A class-membership predictor cannot also be an outcome")
+role_compare <- function(id, new) {
+  invisible(capture.output(result <- compare_model_structures(
+    stats::setNames(list(f$old), id), stats::setNames(list(new), id), expected_count = 1L)))
+  result
+}
+role_reject <- function(label, id, new, pattern) {
+  message <- tryCatch({role_compare(id, new); NA_character_}, error = function(e) conditionMessage(e))
+  if (is.na(message) || !grepl(pattern, message, fixed = TRUE)) {
+    stop(label, ": expected rejection containing '", pattern, "'; got ", message)
+  }
+  pass(label, TRUE)
+}
+pass("approved cluster_TIC role stop is accepted and counted on its own", {
+  x <- role_compare("MIXc_LGCM_LIN_f_tic2", list(error = role_stop, trace = ""))
+  stopifnot(x$role_stops == 1L, identical(x$role_stop_ids, "MIXc_LGCM_LIN_f_tic2"), x$exact == 0L)
+  x <- role_compare("MIXc_LCSM_JB_r_tic2", list(error = role_stop, trace = ""))
+  stopifnot(x$role_stops == 1L, x$exact == 0L, x$approved_lcsm_means == 0L)
+})
+role_reject("an approved role-stop case that still builds is rejected", "MIXc_LGCM_LIN_f_tic2", f$old,
+            "Expected the cluster_TIC role check to reject")
+role_reject("another error in an approved role-stop case is rejected", "MIXc_LGCM_LIN_f_tic2",
+            list(error = "construction failed"), "Expected the cluster_TIC role check to reject")
+role_reject("a role stop naming another column is rejected", "MIXc_LGCM_LIN_f_tic2",
+            list(error = sub("gx1", "ex1", role_stop, fixed = TRUE)),
+            "Expected the cluster_TIC role check to reject")
+for (id in c("MIXc_LGCM_LIN_f_tic1", "MIX_LGCM_LIN_f_tic2", "MIXc_TVC_LGCM_LIN_f_d0_tic1", "MIXc_MGM_LGCM_LIN_f")) {
+  role_reject(paste("a role stop is not approved for", id), id, list(error = role_stop, trace = ""),
+              "Construction error")
+}
 pass("model identifiers cannot silently change", {
   message <- tryCatch({compare_model_structures(list(example = f$old), list(other = f$new),
                                                 expected_count = 1L); ""},
