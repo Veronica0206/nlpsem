@@ -16,6 +16,12 @@ knitr::opts_chunk$set(
 )
 has_data <- nzchar(system.file("extdata", "getMIX_examples.RData", package = "nlpsem"))
 knitr::opts_chunk$set(eval = has_data)
+# The guide explains the saved-fit advisory below. Match the warning condition before knitr wraps it.
+if (has_data) local({
+  sys.source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), envir = environment())
+  evaluate_chunk <- knitr::knit_hooks$get("evaluate")
+  knitr::knit_hooks$set(evaluate = function(...) Filter(Negate(is_saved_fit_advisory), evaluate_chunk(...)))
+})
 ```
 
 The saved examples below were generated with nlpsem 1.0.0.9006; `extdata/REGENERATED.txt`
@@ -23,7 +29,8 @@ records the versions and how the fits compare with the previous ones. Rendering 
 guide does not refit its disabled model-fitting chunks. Refit with the current version
 for a new analysis, use `getDiagnostics()` to check admissibility and uncertainty, and
 compare multiple starts for difficult nonlinear or mixture models. These examples are
-not evidence of numerical qualification.
+not evidence of numerical qualification. OpenMx can print a version advisory when the installed version differs from the one
+that created the saved fits (OpenMx 2.22.11). The guide omits this repeated advisory.
 
 ## Load nlpsem package, dependent packages and set CSOLNP as the optimizer
 ```{r, message = FALSE}

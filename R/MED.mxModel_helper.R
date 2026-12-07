@@ -64,7 +64,8 @@
         COV[[pair]] <- mxPath(from = paste0(traj_var[traj_i], common_records),
                               to = paste0(traj_var[traj_j], common_records),
                               arrows = 2, free = TRUE,
-                              values = res_cor[[k]][pair] * sqrt(var0[traj_i] * var0[traj_j]),
+                              values = .pairwise_res_cor(res_cor[[k]], choose(length(traj_var), 2))[pair] *
+                                sqrt(var0[traj_i] * var0[traj_j]),
                               labels = paste0(pfx[k], traj_var[traj_i], traj_var[traj_j], "_RES"))
       }
     }

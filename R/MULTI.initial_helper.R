@@ -116,6 +116,8 @@ getMULTI.initial <- function(dat, t_var, y_var, curveFun, records, res_scale, re
   if (is.null(res_cor)){
     res_cor <- .residual_correlation_starts(res_list, labels = y_var, records = records)
   }
+  # A single user-supplied value starts every pair of outcomes
+  res_cor <- .pairwise_res_cor(res_cor, choose(length(y_var), 2))
   # Combine the univariate growth factors into a single matrix
   growth_factor <- do.call("cbind", GF_list)
   # Calculate the initial values for var-cov matrix for the growth factors of all longitudinal outcome

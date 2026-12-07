@@ -218,6 +218,9 @@ test_that("a standardized fit carries a consistent raw-scale solution and uncert
   set.seed(20191029)
   fit <- suppressMessages(getLGCM(dat = dat, t_var = "T", y_var = "M", curveFun = "EXP", intrinsic = FALSE, records = 1:9, paramOut = TRUE))
   m <- fit@mxOutput; out <- m@output
+  expect_equal(out$status$code, 0)
+  expect_identical(getDiagnostics(fit)$hessian$status, "positive_definite")
+  expect_true(all(is.finite(out$standardErrors) & out$standardErrors > 0))
   rec <- getSpecification(fit)$fitting$standardization
   expect_true(rec$applied)
   expect_equal(rec$processes$center, mean(dat$M1)); expect_equal(rec$processes$scale, sd(dat$M1))
@@ -232,9 +235,18 @@ test_that("a standardized fit carries a consistent raw-scale solution and uncert
   expect_equal(unname(out$vcov %*% out$hessian), diag(2, nrow(out$vcov)), tolerance = 1e-8)
   expect_equal(summary(m)$parameters$Std.Error, unname(out$standardErrors[summary(m)$parameters$name, 1]))
   expect_equal(fit@Estimates$SE[fit@Estimates$Name == "mueta0"], unname(out$standardErrors["Y_mueta0", 1]))
-  # the raw-scale fit reaches the same solution on this case
+  # Compare point estimates and likelihood with an independent raw-scale optimization. Uncertainty
+  # is checked above on the standardized fit: estimating a raw-scale Hessian here reintroduces the
+  # rounding sensitivity that standardization is designed to avoid, and is not part of this comparison.
   set.seed(20191029)
-  raw <- .with_std(FALSE, suppressMessages(getLGCM(dat = dat, t_var = "T", y_var = "M", curveFun = "EXP", intrinsic = FALSE, records = 1:9)))
+  raw <- local({
+    old <- options("mxOption")
+    on.exit(options(old))
+    OpenMx::mxOption(NULL, "Calculate Hessian", "No")
+    OpenMx::mxOption(NULL, "Standard Errors", "No")
+    .with_std(FALSE, suppressMessages(getLGCM(dat = dat, t_var = "T", y_var = "M", curveFun = "EXP", intrinsic = FALSE, records = 1:9)))
+  })
+  expect_equal(raw@mxOutput@output$status$code, 0)
   expect_null(getSpecification(raw)$fitting$standardization)
   expect_equal(raw@mxOutput@output$Minus2LogLikelihood, out$Minus2LogLikelihood, tolerance = 1e-8)
   expect_equal(OpenMx::omxGetParameters(raw@mxOutput), OpenMx::omxGetParameters(m), tolerance = 1e-3)

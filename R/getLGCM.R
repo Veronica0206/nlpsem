@@ -27,6 +27,8 @@
 #' @param loc A numeric value representing the location parameter of the jitter distribution. Default is \code{1}.
 #' @param scale A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+#' The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+#' \code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
 #'
@@ -145,7 +147,7 @@ getLGCM <- function(dat, t_var, y_var, curveFun, intrinsic = TRUE, records, grow
   model <- fit_std$model
   metadata$fitting$standardization <- fit_std$standardization
   ## Print out the point estimates and standard errors for the parameters of interest
-  if(paramOut){
+  if(paramOut && .estimates_available(model)){
     if (is.null(names)) names <- .auto_names_LGCM(curveFun, intrinsic, growth_TIC)
     LGCM_output <- getLGCM.output(model = model, growth_TIC = growth_TIC, names = names)
     model <- new("myMxOutput", mxOutput = model, Estimates = LGCM_output)

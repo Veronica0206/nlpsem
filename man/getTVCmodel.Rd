@@ -84,7 +84,9 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 
 \item{scale}{A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.}
 
-\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
+\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+\code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
 meaningful names are automatically generated based on the model configuration.}

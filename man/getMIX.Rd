@@ -74,7 +74,9 @@ include: \code{"linear"} (or \code{"LIN"}), \code{"quadratic"} (or \code{"QUAD"}
 By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"TVC"} or \code{"MGM"}.}
 
 \item{m_var}{A string that specifies the prefix of the column names corresponding to the mediator variable at each study wave.
-By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.}
+By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
+For mediation with a longitudinal predictor, joining each pair of process prefixes in
+outcome, mediator, predictor order must give a different residual covariance label.}
 
 \item{x_type}{A string indicating the type of predictor variable used in the model. Supported values are \code{"baseline"}
 and \code{"longitudinal"}. By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.}
@@ -105,7 +107,9 @@ applied as fallback.}
 \item{res_cor}{An optional list where each element is a (vector of) numeric initial value(s) for residual correlation in each
 class. Applicable when the sub_Model is \code{"TVC"} (when \code{decompose != 0}), \code{"MGM"}, or \code{"MED"}. Default is
 \code{NULL}, in which case the residual correlations of \code{"TVC"} and \code{"MGM"} models are estimated from the
-per-person curve residuals (with \code{0.3} as fallback) and those of \code{"MED"} models start at \code{0.3}.}
+per-person curve residuals (with \code{0.3} as fallback) and those of \code{"MED"} models start at \code{0.3}.
+Within a class, a single value is used for every pair of processes and a shorter vector is recycled; the pairs follow
+the order given for \code{\link{getMGM}} and \code{\link{getMediation}}.}
 
 \item{tries}{An integer specifying the number of additional optimization attempts. Default is \code{NULL}.}
 
@@ -118,10 +122,13 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 
 \item{scale}{A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.}
 
-\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
+\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+\code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
-meaningful names are automatically generated based on the model configuration.}
+meaningful names are automatically generated based on the model configuration.
+Custom names replace the automatic within-class row labels in the same order, before the class prefix is added.}
 }
 \value{
 An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:

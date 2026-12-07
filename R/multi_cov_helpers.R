@@ -29,3 +29,13 @@
 .outcome_pair_index <- function(i, j, n_traj){
   (i - 1L) * n_traj - (i - 1L) * i / 2L + j - i
 }
+
+# User-supplied residual-correlation starts, one for each pair of processes in
+# the order of .outcome_pair_index(). A single value starts every pair and a
+# shorter vector is recycled. Indexing the supplied vector pair by pair gave NA
+# beyond its length, and those residual covariances then started at zero.
+#' @keywords internal
+#' @noRd
+.pairwise_res_cor <- function(res_cor, n_pairs){
+  rep(res_cor, length.out = n_pairs)
+}

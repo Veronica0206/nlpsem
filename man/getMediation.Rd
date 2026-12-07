@@ -40,7 +40,9 @@ variable for the corresponding longitudinal variable at each study wave.}
 and \code{"longitudinal"}.}
 
 \item{x_var}{A string specifying the baseline predictor if \code{x_type = "baseline"}, or the prefix of the column names
-corresponding to the predictor variable at each study wave if \code{x_type = "longitudinal"}.}
+corresponding to the predictor variable at each study wave if \code{x_type = "longitudinal"}.
+For mediation with a longitudinal predictor, joining each pair of process prefixes in
+outcome, mediator, predictor order must give a different residual covariance label.}
 
 \item{curveFun}{A string specifying the functional form of the growth curve. Supported options include: \code{"linear"}
 (or \code{"LIN"}), and \code{"bilinear spline"} (or \code{"BLS"}).}
@@ -61,7 +63,8 @@ for a linear model, or knot-level variance for a bilinear spline model.}
 
 \item{res_cor}{An optional numeric value or vector for user-specified residual correlation between any two longitudinal processes
 to calculate the corresponding initial value. Default is \code{NULL}, in which case the residual correlations start at
-\code{0.3}.}
+\code{0.3}. A single value is used for every pair of processes. With a longitudinal predictor there are three pairs, in
+the order outcome--mediator, outcome--predictor, mediator--predictor; a shorter vector is recycled.}
 
 \item{tries}{An integer specifying the number of additional optimization attempts. Default is \code{NULL}.}
 
@@ -74,10 +77,13 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 
 \item{scale}{A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.}
 
-\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
+\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+\code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
-meaningful names are automatically generated based on the model configuration.}
+meaningful names are automatically generated based on the model configuration.
+Custom names replace the automatic row labels in the same order.}
 }
 \value{
 An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:

@@ -43,6 +43,8 @@
 #' By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"TVC"} or \code{"MGM"}.
 #' @param m_var A string that specifies the prefix of the column names corresponding to the mediator variable at each study wave.
 #' By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
+#' For mediation with a longitudinal predictor, joining each pair of process prefixes in
+#' outcome, mediator, predictor order must give a different residual covariance label.
 #' @param x_type A string indicating the type of predictor variable used in the model. Supported values are \code{"baseline"}
 #' and \code{"longitudinal"}. By default, this is \code{NULL} as this argument is only required when \code{sub_Model} is \code{"MED"}.
 #' @param x_var A string specifying the baseline predictor if \code{x_type = "baseline"}, or the prefix of the column names
@@ -66,6 +68,8 @@
 #' class. Applicable when the sub_Model is \code{"TVC"} (when \code{decompose != 0}), \code{"MGM"}, or \code{"MED"}. Default is
 #' \code{NULL}, in which case the residual correlations of \code{"TVC"} and \code{"MGM"} models are estimated from the
 #' per-person curve residuals (with \code{0.3} as fallback) and those of \code{"MED"} models start at \code{0.3}.
+#' Within a class, a single value is used for every pair of processes and a shorter vector is recycled; the pairs follow
+#' the order given for \code{\link{getMGM}} and \code{\link{getMediation}}.
 #' @param tries An integer specifying the number of additional optimization attempts. Default is \code{NULL}.
 #' @param OKStatus An integer (vector) specifying acceptable status codes for convergence. Default is \code{0}.
 #' @param jitterD A string specifying the distribution for jitter. Supported values are: \code{"runif"} (uniform
@@ -73,8 +77,11 @@
 #' @param loc A numeric value representing the location parameter of the jitter distribution. Default is \code{1}.
 #' @param scale A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.
 #' @param paramOut A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+#' The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+#' \code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.
 #' @param names A character vector specifying parameter names. Default is \code{NULL}, in which case
 #' meaningful names are automatically generated based on the model configuration.
+#' Custom names replace the automatic within-group row labels in the same order, before the group prefix is added.
 #'
 #' @return An object of class \code{myMxOutput}. Depending on the \code{paramOut} argument, the object may contain the following slots:
 #' \itemize{
@@ -214,14 +221,14 @@ getMGroup <- function(dat, grp_var, sub_Model, t_var, records, y_var, curveFun, 
   model <- fit_std$model
   metadata$fitting$standardization <- fit_std$standardization
   ## Print out the point estimates and standard errors for the parameters of interest
-  if(paramOut){
+  if(paramOut && .estimates_available(model)){
     if (is.null(names)) {
       names <- .auto_names_subModel(sub_Model, curveFun, intrinsic, growth_TIC,
                                      records, y_model, decompose, y_var, m_var, x_type, x_var)
     }
     MGroup_output <- getMGroup.output(model = model, nClass = nClass, sub_Model = sub_Model, y_var = y_var,
                                       curveFun = curveFun, x_type = x_type, records = records, growth_TIC = growth_TIC,
-                                      y_model = y_model, decompose = decompose, names = names)
+                                      y_model = y_model, decompose = decompose, names = names, m_var = m_var, x_var = x_var)
     model <- new("myMxOutput", mxOutput = model, Estimates = MGroup_output)
   }
   else{

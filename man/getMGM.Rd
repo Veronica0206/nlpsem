@@ -63,7 +63,9 @@ fallback.}
 
 \item{res_cor}{An optional numeric value or vector for user-specified residual correlation between any two longitudinal outcomes
 to calculate the corresponding initial value. Default is \code{NULL}, in which case data-driven residual correlation estimation
-is used. If data-driven estimation fails, a heuristic of \code{0.3} is applied as fallback.}
+is used. If data-driven estimation fails, a heuristic of \code{0.3} is applied as fallback. A single value is used for
+every pair of outcomes. A vector gives the pairs in the order of \code{y_var}, that is (1, 2), (1, 3), ..., (2, 3), ...;
+a shorter vector is recycled.}
 
 \item{tries}{An integer specifying the number of additional optimization attempts. Default is \code{NULL}.}
 
@@ -76,7 +78,9 @@ distribution), \code{"rnorm"} (normal distribution), and \code{"rcauchy"} (Cauch
 
 \item{scale}{A numeric value representing the scale parameter of the jitter distribution. Default is \code{0.25}.}
 
-\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.}
+\item{paramOut}{A logical flag indicating whether to output the parameter estimates and standard errors. Default is \code{FALSE}.
+The table needs the standard errors of the fit. If OpenMx did not compute them (for example with
+\code{mxOption(NULL, "Standard Errors", "No")}), the fitted model is returned without the table, with a warning.}
 
 \item{names}{A character vector specifying parameter names. Default is \code{NULL}, in which case
 meaningful names are automatically generated based on the model configuration.}

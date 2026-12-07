@@ -35,14 +35,16 @@ are not valid identifiers for the scoring model.
 }
 \examples{
 # Fitted bilinear spline model (fixed knot) shipped with the package
+# Show the OpenMx version advisory only once for these saved fits.
+source(system.file("examples", "saved-fit-warnings.R", package = "nlpsem"), local = TRUE)
 load(system.file("extdata", "getLGCM_examples.RData", package = "nlpsem"))
 \donttest{
 # Regression scores for the 500 persons (individual measurement occasions are definition
 # variables, so the scores are computed person by person; about 15 seconds)
-FS <- getIndFS(model = Math_LGCM_BLS_r@mxOutput, FS_type = "Regression")
+FS <- with_saved_fit(getIndFS(model = Math_LGCM_BLS_r@mxOutput, FS_type = "Regression"))
 head(FS@scores_est)
 # Maximum-likelihood scores re-optimize one model per person
-FS_ML <- getIndFS(model = Math_LGCM_BLS_r@mxOutput, FS_type = "ML")
+FS_ML <- with_saved_fit(getIndFS(model = Math_LGCM_BLS_r@mxOutput, FS_type = "ML"))
 head(FS_ML@scores_est)
 }
 
