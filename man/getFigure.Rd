@@ -26,7 +26,8 @@ getFigure(
 \arguments{
 \item{model}{A fitted mxModel object. Specifically, this should be the \code{mxOutput} slot from the result returned by
 one of the estimation functions provided by this package. The pointwise confidence intervals need the standard
-errors of the fit, so a model fitted with \code{mxOption(NULL, "Standard Errors", "No")} cannot be plotted.}
+errors of the fit. If the parameter covariance is missing or provides no usable variances,
+the function stops before drawing intervals. Check the OpenMx standard error and Hessian settings.}
 
 \item{nClass}{An integer specifying the number of latent classes for the mixture model or manifested classes for multiple
 group model. Default is \code{NULL}, indicating a single-group model.}

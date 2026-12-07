@@ -16,12 +16,12 @@
   outcomes gave the value to the first pair of processes and started the other
   residual covariances at zero. A vector shorter than the number of pairs is
   recycled.
-* With OpenMx standard errors switched off
-  (`mxOption(NULL, "Standard Errors", "No")`), a fitting function called with
-  `paramOut = TRUE` returns the fitted model without the estimate table and
-  warns. In 1.0.0 the call stopped after the model had been fitted.
-  `getFigure()` and `plot()` stop with a message that names the missing
-  standard errors.
+* Fits requested with `paramOut = TRUE` retain the fitted model and omit the
+  estimate table with a warning when OpenMx omits the parameter covariance or
+  returns no usable parameter variances. This includes SLSQP fits that return
+  an all-zero covariance matrix with Hessian calculation disabled.
+  `getFigure()` and `plot()` explain why pointwise intervals are unavailable.
+  Likelihood and bootstrap intervals can still be requested from the fitted model.
 * Growth-curve plots can display a single selected wave and include the last
   selected wave mean even when the time span is shorter than a grid step.
   With two to four

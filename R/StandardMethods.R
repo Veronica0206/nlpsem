@@ -119,13 +119,16 @@ setMethod("ModelSummary", "myMxOutput", function(object){
 #' Returns the object invisibly.
 #' @export
 setMethod("printTable", "myMxOutput", function(object) {
-  # Print the Estimates if they exist
-  if (nrow(object@Estimates) > 0) {
+  if (.lacks_parameter_cov(object@mxOutput)) {
+    message("The fitted model lacks a usable parameter covariance matrix for standard errors. ",
+            "Use coef() to inspect the fitted free parameter estimates.")
+  }
+  else if (nrow(object@Estimates) > 0) {
     cat("\nPoint Estimates and Standard Errors:\n")
     print(object@Estimates)
   }
   else {
-    message("To obtain Estimates, please set 'paramOut = TRUE' and specify parameters via 'names' argument!")
+    message("Set 'paramOut = TRUE' when fitting to obtain the estimate table.")
   }
   invisible(object)
 })

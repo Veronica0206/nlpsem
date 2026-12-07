@@ -34,18 +34,21 @@
   output_list
 }
 
-#' Whether a fitted model lacks the parameter covariance matrix
-#'
-#' The estimate tables and the pointwise intervals of the figures are computed with \code{mxSE()}, which
-#' needs the parameter covariance matrix of the fit. OpenMx does not store it when standard errors are
-#' switched off, for example with \code{mxOption(NULL, "Standard Errors", "No")}.
+#' Whether a fitted model lacks usable parameter covariance
 #'
 #' @param model A fitted MxModel.
-#' @return \code{TRUE} when \code{model} is an MxModel without a stored parameter covariance matrix.
+#' @return \code{TRUE} if the fit has no stored covariance matrix, or if none of its
+#'   estimated parameters has a finite positive variance.
 #' @keywords internal
 #' @noRd
 .lacks_parameter_cov <- function(model) {
-  methods::is(model, "MxModel") && is.null(model@output[["vcov"]])
+  if (!methods::is(model, "MxModel")) return(FALSE)
+  covariance <- model@output[["vcov"]]
+  if (is.null(covariance)) return(TRUE)
+  if (!length(model@output[["estimate"]])) return(FALSE)
+  # SLSQP can store an all-zero covariance matrix when no Hessian was computed.
+  variances <- diag(covariance)
+  !any(is.finite(variances) & variances > 0)
 }
 
 #' Whether the estimate table of a fitted model can be built
@@ -60,7 +63,7 @@
 .estimates_available <- function(model) {
   if (!.lacks_parameter_cov(model)) return(TRUE)
   warning("Standard errors are not available for this fit, so the estimate table requested with ",
-          "'paramOut = TRUE' was not built and the fitted model is returned without it. OpenMx leaves ",
-          "them out when its \"Standard Errors\" option is \"No\" (see mxOption()).", call. = FALSE)
+          "'paramOut = TRUE' was not built. The fitted model is returned. Check the OpenMx ",
+          "standard error and Hessian settings and inspect getDiagnostics().", call. = FALSE)
   FALSE
 }

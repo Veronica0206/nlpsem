@@ -8,10 +8,12 @@
 #'
 #' @param model A fitted mxModel object. Specifically, this should be the \code{mxOutput} slot from the result returned by
 #' one of the estimation functions provided by this package. The default value is \code{NULL}. Providing this parameter is
-#' essential when generating likelihood-based and bootstrap confidence intervals (CIs).
+#' essential when generating likelihood-based and bootstrap confidence intervals (CIs). If supplied for Wald
+#' intervals or p-values, the fitted model must have usable parameter covariance.
 #' @param est_in The \code{Estimates} slot from the result returned by one of the estimation functions provided by this
-#' package, which contains a dataframe with point estimates and standard errors.
-#' @param p_values A logical flag indicating whether to calculate p-values. Default is \code{TRUE}.
+#' package. Wald output requires a nonempty table of point estimates and standard errors. For likelihood-based
+#' or bootstrap intervals alone, this argument can be omitted or empty.
+#' @param p_values A logical flag indicating whether to calculate p-values in the Wald table. Default is \code{TRUE}.
 #' @param CI A logical flag indicating whether to compute confidence intervals. Default is \code{TRUE}.
 #' @param CI_type A string specifying the type of confidence interval to compute. Supported options include
 #' \code{"Wald"}, \code{"likelihood"}, \code{"bootstrap"}, or \code{"all"}. Default is \code{"Wald"}. An
@@ -73,7 +75,7 @@
 #' @importFrom stats quantile pnorm
 #' @importFrom methods new
 #'
-getEstimateStats <- function(model = NULL, est_in, p_values = TRUE, CI = TRUE, CI_type = "Wald", rep = NA,
+getEstimateStats <- function(model = NULL, est_in = NULL, p_values = TRUE, CI = TRUE, CI_type = "Wald", rep = NA,
                              conf.level = 0.95){
   CI_type <- match.arg(CI_type, c("Wald", "likelihood", "bootstrap", "all"))
   if (CI) .ci_probs(conf.level)
@@ -83,17 +85,27 @@ getEstimateStats <- function(model = NULL, est_in, p_values = TRUE, CI = TRUE, C
       stop("A positive integer must be provided via 'rep' when bootstrap CIs are requested (e.g., rep = 1000).")
     }
   }
-  est_out_wald <- est_in[, -1]
-  rownames(est_out_wald) <- est_in$Name
-  if (p_values){
-    se <- est_in[, 3]
-    z_ratio <- ifelse(se == 0, NA_real_, est_in[, 2] / se)
-    # Keep the established character display for p-values, after computing from
-    # full-precision estimates and SEs. The lower tail avoids cancellation.
-    p_value <- round(2 * pnorm(-abs(z_ratio)), 4)
-    est_out_wald$p.value <- ifelse(is.na(p_value), NA_character_,
-                                   ifelse(p_value < 0.0001, "<0.0001",
-                                          ifelse(p_value > 0.9999, ">0.9999", p_value)))
+  if (!CI || CI_type %in% c("Wald", "all")){
+    if (!is.data.frame(est_in) || nrow(est_in) == 0L || ncol(est_in) < 3L){
+      stop("Wald output requires a nonempty 'est_in' table of point estimates and standard errors.",
+           call. = FALSE)
+    }
+    if ((CI || p_values) && .lacks_parameter_cov(model)){
+      stop("Wald intervals and p-values require a usable parameter covariance matrix in the supplied fit.",
+           call. = FALSE)
+    }
+    est_out_wald <- est_in[, -1, drop = FALSE]
+    rownames(est_out_wald) <- est_in$Name
+    if (p_values){
+      se <- est_in[, 3]
+      z_ratio <- ifelse(se == 0, NA_real_, est_in[, 2] / se)
+      # Keep the established character display for p-values, after computing from
+      # full-precision estimates and SEs. The lower tail avoids cancellation.
+      p_value <- round(2 * pnorm(-abs(z_ratio)), 4)
+      est_out_wald$p.value <- ifelse(is.na(p_value), NA_character_,
+                                     ifelse(p_value < 0.0001, "<0.0001",
+                                            ifelse(p_value > 0.9999, ">0.9999", p_value)))
+    }
   }
   # Helper: compute Wald CIs
   .add_wald_CI <- function(est_out, est_in, conf.level) {

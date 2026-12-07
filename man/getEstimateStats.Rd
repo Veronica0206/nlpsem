@@ -6,7 +6,7 @@
 \usage{
 getEstimateStats(
   model = NULL,
-  est_in,
+  est_in = NULL,
   p_values = TRUE,
   CI = TRUE,
   CI_type = "Wald",
@@ -17,12 +17,14 @@ getEstimateStats(
 \arguments{
 \item{model}{A fitted mxModel object. Specifically, this should be the \code{mxOutput} slot from the result returned by
 one of the estimation functions provided by this package. The default value is \code{NULL}. Providing this parameter is
-essential when generating likelihood-based and bootstrap confidence intervals (CIs).}
+essential when generating likelihood-based and bootstrap confidence intervals (CIs). If supplied for Wald
+intervals or p-values, the fitted model must have usable parameter covariance.}
 
 \item{est_in}{The \code{Estimates} slot from the result returned by one of the estimation functions provided by this
-package, which contains a dataframe with point estimates and standard errors.}
+package. Wald output requires a nonempty table of point estimates and standard errors. For likelihood-based
+or bootstrap intervals alone, this argument can be omitted or empty.}
 
-\item{p_values}{A logical flag indicating whether to calculate p-values. Default is \code{TRUE}.}
+\item{p_values}{A logical flag indicating whether to calculate p-values in the Wald table. Default is \code{TRUE}.}
 
 \item{CI}{A logical flag indicating whether to compute confidence intervals. Default is \code{TRUE}.}
 
