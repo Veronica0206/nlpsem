@@ -52,6 +52,7 @@
 }
 
 test_that("BLS plots follow RAM through and beyond shifted knots, including controls", {
+  skip_on_cran()
   for (random in c(FALSE, TRUE)) for (tic in c(FALSE, TRUE)){
     for (contrast in c(0, .1)) for (knot in c(-1, 0, 1)){
       case <- .bls_plot_case(random, tic, contrast, knot)

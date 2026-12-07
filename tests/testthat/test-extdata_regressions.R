@@ -36,6 +36,7 @@ test_that("getFigure draws single-process LGCM, LCSM and TVC fits without consol
 })
 
 test_that("getFigure draws multivariate, mediation, multiple-group and mixture fits", {
+  skip_on_cran()
   eG <- .load_extdata("getMGM_examples.RData")
   eD <- .load_extdata("getMediation_examples.RData")
   eR <- .load_extdata("getMGroup_examples.RData")

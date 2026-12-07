@@ -49,6 +49,7 @@ test_that("all public fitting functions reject recyclable names before fitting",
 })
 
 test_that("standalone LCSM accepts only its documented complete or core names", {
+  skip_on_cran()
   e <- .load_extdata("getLCSM_examples.RData")
   fit <- e$Read_LCSM_NonP
   full <- fit@Estimates$Name
@@ -64,6 +65,7 @@ test_that("standalone LCSM accepts only its documented complete or core names", 
 })
 
 test_that("single and class-specific output cannot silently recycle parameter labels", {
+  skip_on_cran()
   e <- .load_extdata("getLGCM_examples.RData")
   expect_error(nlpsem:::getLGCM.output(e$Math_LGCM_BLS_r@mxOutput, NULL, "one"),
                "names must contain exactly")

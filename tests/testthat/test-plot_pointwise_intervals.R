@@ -58,6 +58,7 @@ test_that("curve gradients agree with an independent finite-difference calculati
 })
 
 test_that("the reported BLS example has covariance-aware public plot intervals", {
+  skip_on_cran()
   e <- .load_extdata("getLGCM_examples.RData")
   fit <- e$Math_LGCM_BLS_f@mxOutput
   out <- getFigure(fit, sub_Model="LGCM", y_var="M", curveFun="BLS", t_var="T", records=1:9, xstarts=0)
@@ -72,6 +73,7 @@ test_that("the reported BLS example has covariance-aware public plot intervals",
 })
 
 test_that("fixed knots and covariate-adjusted mean uncertainty are propagated", {
+  skip_on_cran()
   e <- .load_extdata("getLGCM_examples.RData")
   for (nm in c("Math_LGCM_BLS_r","Math_LGCM_TIC_BLS_f")){
     fit <- e[[nm]]@mxOutput

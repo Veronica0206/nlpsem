@@ -60,6 +60,7 @@ test_that("class-specific LGCM means use their own expansion quantities and cova
 })
 
 test_that("direct and decomposed TVC growth curves retain covariate-induced rate means", {
+  skip_on_cran()
   for (curve in c("EXP", "JB")) for (decompose in 0:3) for (tic in c(FALSE, TRUE)){
     case <- .lgcm_plot_case(curve)
     starts <- case$starts

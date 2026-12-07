@@ -42,6 +42,7 @@ test_that("shipped mediation tables use the fitted paths, variances and indirect
 })
 
 test_that("grouped and mixture mediation tables use the actual data prefixes", {
+  skip_on_cran()
   # Fixed occasions make both fits quick; both classes retain their own residuals.
   dat <- getSimData(n = 400, nT = 4, jitter = 0, sub_Model = "MED", curveFun = "LIN",
                     y_var = "Score", m_var = "Middle", x_var = "Pred", x_type = "baseline", seed = 2026)

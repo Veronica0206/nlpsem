@@ -43,6 +43,7 @@ test_that("JB starts avoid near-zero gamma collapse on package example data", {
 })
 
 test_that("intrinsic nonlinear starts damp the random shape component", {
+  skip_on_cran()
   data("RMS_dat", package = "nlpsem")
   RMS_dat0 <- RMS_dat
   baseT <- RMS_dat0$T1
@@ -75,6 +76,7 @@ test_that("intrinsic nonlinear starts damp the random shape component", {
 })
 
 test_that("intrinsic TIC and TVC starts shrink covariate path starts", {
+  skip_on_cran()
   data("RMS_dat", package = "nlpsem")
   RMS_dat0 <- RMS_dat
   baseT <- RMS_dat0$T1
@@ -135,6 +137,7 @@ test_that("decompose 3 TVC kappa uses change-from-baseline states", {
 })
 
 test_that("decompose 3 TVC starts are finite across supported functional forms", {
+  skip_on_cran()
   data("RMS_dat", package = "nlpsem")
   RMS_dat0 <- RMS_dat
   baseT <- RMS_dat0$T1

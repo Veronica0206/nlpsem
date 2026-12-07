@@ -1,4 +1,5 @@
 test_that("BLS mediation starts with longitudinal predictor are damped and PD", {
+  skip_on_cran()
   data("RMS_dat", package = "nlpsem")
   RMS_dat0 <- RMS_dat
   baseT <- RMS_dat0$T1

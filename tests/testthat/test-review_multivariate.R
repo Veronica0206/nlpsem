@@ -47,6 +47,7 @@
 }
 
 test_that("EXP covariance starts retain every outcome in all model containers", {
+  skip_on_cran()
   for (n in 2:4) for (y_model in c("LGCM", "LCSM")) {
     for (container in c("single", "multigroup", "mixture")) for (identity in c(TRUE, FALSE)) {
       starts <- .review_multi_starts(n, "EXP", identity)
