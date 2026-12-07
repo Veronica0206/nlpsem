@@ -44,6 +44,7 @@ test_that("LCSM plotted recurrence agrees with RAM for coarse schedules and shif
 })
 
 test_that("multivariate and TVC growth-component recurrences agree with RAM", {
+  skip_on_cran()
   for (curve in c("NonP", "QUAD", "EXP", "JB")){
     for (random in if (curve %in% c("EXP", "JB")) c(FALSE, TRUE) else FALSE){
       case <- .lcsm_plot_case(curve, random, tic = TRUE)
@@ -72,6 +73,7 @@ test_that("multivariate and TVC growth-component recurrences agree with RAM", {
 })
 
 test_that("decomposed TVC mean rate deviations enter reported rates and changes", {
+  skip_on_cran()
   for (curve in c("EXP","JB")) for (decompose in 1:3) for (tic in c(FALSE,TRUE)){
     case <- .lcsm_plot_case(curve,random=TRUE,tic=tic)
     starts <- case$starts

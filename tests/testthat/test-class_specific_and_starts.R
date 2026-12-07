@@ -20,6 +20,7 @@
 }
 
 test_that("class-specific TVC builders carry the knot-variance term in the Jacobian", {
+  skip_on_cran()
   dat <- .rebaseline_full()
   configs <- list(list(decompose = 1, tic = "ex1"), list(decompose = 0, tic = NULL))
   for (cfg in configs) {
@@ -196,6 +197,7 @@ test_that("negative exponential mixture starts with two growth TICs are computed
 })
 
 test_that("class-specific mediation models with a baseline predictor build for any predictor name", {
+  skip_on_cran()
   dat <- .rebaseline_full()
   for (cf in c("LIN", "BLS")) {
     a <- list(t_var = rep("T", 2), y_var = "M", m_var = "R", x_type = "baseline", x_var = "ex1",

@@ -38,6 +38,7 @@ test_that("getMGM preserves multi-character outcome prefixes", {
 })
 
 test_that("intrinsic multivariate BLS starts damp knot-related covariance", {
+  skip_on_cran()
   data("RMS_dat", package = "nlpsem")
   RMS_dat0 <- RMS_dat
   baseT <- RMS_dat0$T1

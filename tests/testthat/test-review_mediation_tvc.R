@@ -45,6 +45,7 @@ review_med_models <- function(container, curve, xtype, dat, records) {
 }
 
 test_that("mediation loadings use the time scale of each process in every container", {
+  skip_on_cran()
   dat <- review_spec_data()
   scales <- c(Y = 1, M = 10, X = 100)
   for (container in c("single", "multigroup", "mixture")) {
@@ -132,6 +133,7 @@ review_tvc_models <- function(eps, container, decompose, y_model, nTIC = 1L) {
 }
 
 test_that("zero TVC covariance starts preserve free parameters and structural constraints", {
+  skip_on_cran()
   for (container in c("single", "multigroup", "mixture")) for (decompose in 1:3) {
     for (y_model in c("LGCM", "LCSM")) for (nTIC in 1:2) {
       zero <- review_tvc_models(0, container, decompose, y_model, nTIC)

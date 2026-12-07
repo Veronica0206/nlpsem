@@ -65,6 +65,7 @@ test_that("four and five outcome models retain every distinct covariance pair", 
 })
 
 test_that("public four-outcome MGM fits and reports independent between-process estimates", {
+  skip_on_cran()
   .mgm_test_optimizer({
     dat <- .mgm_correctness_data()
     fit <- suppressMessages(getMGM(dat, rep("T", 4), LETTERS[1:4], "LIN", FALSE,
