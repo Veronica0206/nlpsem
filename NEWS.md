@@ -55,6 +55,13 @@
   class-membership predictor or a baseline mediation predictor called `label`
   started from the class codes instead of its own values, and the fit could end
   at a different solution. Users with a covariate of that name should refit.
+* `plot()` reads the saved `sub_Model` and `x_type` of a fit by value, as
+  `getFigure()` reads them. In 1.0.0, a longitudinal mediation model fitted with
+  `x_type` given as a named string or a factor stopped in the default plot with
+  a request for display names. The process-name checks of the multivariate
+  models and the growth-component labels of time-varying covariate plots read
+  `sub_Model` and `y_model` in the same way; in 1.0.0 they were skipped for an
+  option given as a named string or a factor.
 
 # nlpsem 1.0.0
 

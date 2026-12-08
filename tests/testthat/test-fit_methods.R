@@ -165,3 +165,39 @@ test_that("real multigroup fits print original labels and plot without repeated 
   expect_equal(AIC(grouped), AIC(grouped@mxOutput))
   expect_equal(BIC(grouped), BIC(grouped@mxOutput))
 })
+
+test_that("plot reads the saved sub_Model and x_type by value on a stored longitudinal mediation fit", {
+  fit <- .load_extdata("getMediation_examples.RData")$Med3_LGCM_BLS
+  expect_identical(getSpecification(fit)$specification[c("sub_Model", "x_type")],
+                   list(sub_Model = "MED", x_type = "longitudinal"))
+  # A fit keeps its options in the form they were supplied in. A named string selects the same model in
+  # getFigure(), so it selects the same three display names here: outcome, mediator and predictor.
+  attr(fit, "nlpsem")$specification$sub_Model <- c(model = "MED")
+  attr(fit, "nlpsem")$specification$x_type <- c(role = "longitudinal")
+  figure <- plot(fit, draw = FALSE)
+  expect_length(figure@figures, 3L)
+})
+
+test_that("a longitudinal mediation fit with a named x_type plots its three processes by default", {
+  skip_on_cran()   # one mediation fit with 30 free parameters (about 7 s)
+  dat <- getSimData(n = 150, sub_Model = "MED", curveFun = "LIN", x_type = "longitudinal", nT = 4, seed = 11)
+  fit <- suppressMessages(getMediation(dat, t_var = rep("T", 3), y_var = "Y", m_var = "M",
+                                       x_type = c(role = "longitudinal"), x_var = "X", curveFun = "LIN",
+                                       records = list(1:4, 1:4, 1:4)))
+  expect_equal(fit@mxOutput@output$status$code, 0)
+  reference <- getFigure(fit@mxOutput, sub_Model = "MED", y_var = "Y", m_var = "M", x_type = "longitudinal",
+                         x_var = "X", curveFun = "LIN", t_var = rep("T", 3), records = list(1:4, 1:4, 1:4),
+                         xstarts = 0, outcome = c("Y", "M", "X"))
+  same_as_reference <- function(figure) {
+    expect_length(figure@figures, 3L)
+    for (process in 1:3) {
+      expect_equal(figure@figures[[process]][[1]]$data, reference@figures[[process]][[1]]$data)
+    }
+  }
+  same_as_reference(plot(fit, draw = FALSE))
+  # The same fit with the option saved as a factor and as a protected string
+  for (x_type in list(factor("longitudinal"), I("longitudinal"))) {
+    attr(fit, "nlpsem")$specification$x_type <- x_type
+    same_as_reference(plot(fit, draw = FALSE))
+  }
+})

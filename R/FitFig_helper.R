@@ -408,7 +408,7 @@ getFitFig <- function(model, nClass, cluster_TIC, grp_var, sub_Model, t_var, rec
   }
   # In a TVC model the curves are the latent growth component: they omit the effect of the TVC on the
   # outcome, so they are labelled as such; the single-group plots add the full model-implied mean.
-  tvc <- identical(sub_Model, "TVC")
+  tvc <- isTRUE(sub_Model == "TVC")
   lt_labels <- function(x){
     if (tvc){
       x <- sub("Model Implied Growth Status", "Model Implied Growth Component", x, fixed = TRUE)
