@@ -72,16 +72,21 @@
   (`beta11_0`, `beta1_10`); joined directly, two coefficients shared the label
   `beta110` and OpenMx rejected the model. Every other model keeps its labels
   (`beta20`, `beta21`, ...).
-* `getDiagnostics()` checks a nested model when the fitted objective uses it.
-  The search starts at the fit function of the fitted model and follows what
-  each object uses in turn: groups, mixture components, expectations, algebras,
-  and matrices with their square-bracket labels and between-level joins. An
-  independent model with fitted results of its own is checked as a fit of its
-  own. Every other nested model is reported as unavailable, including one that
-  is named only by an algebra or a matrix that the fit function does not use.
-  In 1.0.0 its stored values were checked as estimates, so a custom `MxModel`
-  with an unused child could report covariance problems that were not part of
-  the fit.
+* `getDiagnostics()` checks a stored covariance matrix when the fitted
+  objective uses it. The search starts at the fit function of the fitted model
+  and follows what each object uses in turn, through the slots that name
+  objects: groups, mixture components, expectations with their matrices,
+  algebras, and matrices with their square-bracket labels and between-level
+  joins. The names of observed variables name no object. Use is kept for each
+  object, so the expectation of a model whose objective is an algebra of other
+  fit functions is not checked. An independent model with fitted results of its
+  own is checked as a fit of its own. A matrix that the search does not reach
+  is reported as unavailable, including one that is named only by an algebra or
+  a matrix that the fit function does not use. An R fit function can read every
+  object of its model and of the models nested in it, so all of them are
+  checked. In 1.0.0 the stored values of every nested RAM model were checked as
+  estimates, so a custom `MxModel` with an unused child could report covariance
+  problems that were not part of the fit.
 
 # nlpsem 1.0.0
 
