@@ -60,12 +60,14 @@ expectation of a class that the search does not know is treated in the
 same way.
 Cached nlpsem covariance algebras ending in \code{_psi0}, \code{_psi_r} or
 \code{_psi_s} are also inspected, when the objective uses them or when it
-uses the expectation of their model and they draw on nothing outside the
-fit, directly or through the objects that they read. An object draws on the
-fit when the objective uses it or when it belongs to a model whose
-expectation the objective uses. A scalar label names the value shared by
-the matrix entries that carry it: it draws on the fit when a matrix that
-the objective uses holds it, and names a start or a constant otherwise.
+uses an object of their model and they draw on nothing outside the fit,
+directly or through the objects that they read. An object draws on the fit
+when the objective uses it; otherwise an algebra must belong to a model
+with an object in the objective, and a matrix to a model whose expectation
+the objective uses. A scalar label names the value shared by the matrix
+entries that carry it: it draws on the fit when the objective reads it, in
+a matrix or in an algebra that it uses, and names a start or a constant
+otherwise.
 Scalar-label block algebras are matched to
 their positions in RAM S. A block joining distinct variable sets is reported
 separately in \code{cross_covariances}: its entries may be negative and it need not be

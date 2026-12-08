@@ -50,12 +50,14 @@
 #' same way.
 #' Cached nlpsem covariance algebras ending in \code{_psi0}, \code{_psi_r} or
 #' \code{_psi_s} are also inspected, when the objective uses them or when it
-#' uses the expectation of their model and they draw on nothing outside the
-#' fit, directly or through the objects that they read. An object draws on the
-#' fit when the objective uses it or when it belongs to a model whose
-#' expectation the objective uses. A scalar label names the value shared by
-#' the matrix entries that carry it: it draws on the fit when a matrix that
-#' the objective uses holds it, and names a start or a constant otherwise.
+#' uses an object of their model and they draw on nothing outside the fit,
+#' directly or through the objects that they read. An object draws on the fit
+#' when the objective uses it; otherwise an algebra must belong to a model
+#' with an object in the objective, and a matrix to a model whose expectation
+#' the objective uses. A scalar label names the value shared by the matrix
+#' entries that carry it: it draws on the fit when the objective reads it, in
+#' a matrix or in an algebra that it uses, and names a start or a constant
+#' otherwise.
 #' Scalar-label block algebras are matched to
 #' their positions in RAM S. A block joining distinct variable sets is reported
 #' separately in \code{cross_covariances}: its entries may be negative and it need not be
@@ -324,14 +326,19 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
 # path of its own. A fit function or an expectation of an opaque class can read every object of its model and
 # of the models below it, so all of them count as used.
 # An algebra that the objective does not use is calculated after the fit. Its stored result comes from the fit
-# when the objective uses the expectation of its model and the algebra draws on nothing outside the fit,
-# directly or through the objects that it reads:
-#   an object         is used by the objective, or belongs to a model whose expectation is used and draws on
-#                     nothing outside the fit in turn
-#   a scalar label    names the value that every matrix entry carrying it shares, so it is in the fit when a
-#                     matrix that the objective uses holds it; a label held only by matrices outside the
-#                     objective names a start or a constant, wherever those matrices are
-#   a free entry      without a label, in a matrix that the objective does not use, is a start
+# when the objective uses an object of its model and the algebra draws on nothing outside the fit, directly
+# or through what it reads:
+#   a scalar label    names the value that every matrix entry carrying it shares. The objective reads it
+#                     through a matrix that it uses and that holds the label, or through an algebra that it
+#                     uses and that names the label. A label that the objective reads in neither way names
+#                     a start or a constant, wherever the matrices that hold it are
+#   an algebra        holds no value of its own: its labels and its objects decide, in a model that has an
+#                     object in the objective
+#   a matrix          that the objective does not use holds constants and starts. It counts in a model whose
+#                     expectation is used, when it has no free entry without a label and its labels and
+#                     square-bracket references draw on the fit in turn
+# A label that the objective reads says nothing about the matrix that holds it: the matrix, its model and
+# the expectation of that model stay outside the objective unless a path of uses reaches them.
 .diagnostic_fitted_objects <- function(model) {
   models <- list()
   collect <- function(m) {
@@ -401,12 +408,14 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
   starts <- unique(c(model@name, names(models)[vapply(models, own_fit, logical(1))]))
   queue <- lapply(starts, function(name) c(name, "fitfunction"))
   used <- character()
+  reached <- list()
   while (length(queue)) {
     at <- queue[[1L]]
     queue <- queue[-1L]
     key <- paste(at, collapse = ".")
     if (key %in% used) next
     used <- c(used, key)
+    reached[[length(reached) + 1L]] <- at
     found <- uses(models[[at[1L]]], at[2L])
     queue <- c(queue, if (is.null(found)) everything(models[[at[1L]]]) else found)
   }
@@ -417,26 +426,29 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
       unique(labels[!is.na(labels) & !grepl("[", labels, fixed = TRUE) & !grepl("(^|[.])data[.]", labels)])
     }), paste(m@name, names(m@matrices), sep = ".")[seq_along(m@matrices)])
   })))
-  fit_labels <- unique(unlist(held[names(held) %in% used], use.names = FALSE))
   tree_labels <- unique(unlist(held, use.names = FALSE))
-  # The scalar labels that one algebra or matrix of model `m` reads
+  # The scalar labels that one object of model `m` reads: those that a matrix holds, those that the formula
+  # of an algebra names
   reads <- function(m, object) {
     if (is.null(m@algebras[[object]])) return(held[[paste(m@name, object, sep = ".")]])
     symbols <- all.names(m@algebras[[object]]@formula, functions = FALSE)
     intersect(symbols[vapply(symbols, function(symbol) is.null(object_of(m, symbol)), logical(1))], tree_labels)
   }
+  # The labels that the objective reads, through the matrices and the algebras that it uses
+  fit_labels <- unique(unlist(lapply(reached, function(at) reads(models[[at[1L]]], at[2L])), use.names = FALSE))
+  takes_part <- function(name) any(startsWith(used, paste0(name, ".")))
   fitted_model <- function(name) paste(name, "expectation", sep = ".") %in% used
   draws_on_fit <- function(at, seen = character()) {
     key <- paste(at, collapse = ".")
     if (key %in% used || key %in% seen) return(TRUE)
-    if (!fitted_model(at[1L]) || at[2L] %in% c("fitfunction", "expectation")) return(FALSE)
+    if (at[2L] %in% c("fitfunction", "expectation")) return(FALSE)
     m <- models[[at[1L]]]
     x <- m@matrices[[at[2L]]]
-    if (!is.null(x) && any(x@free & is.na(x@labels))) return(FALSE)
-    all(reads(m, at[2L]) %in% fit_labels) &&
+    own <- if (is.null(x)) takes_part(at[1L]) else fitted_model(at[1L]) && !any(x@free & is.na(x@labels))
+    own && all(reads(m, at[2L]) %in% fit_labels) &&
       all(vapply(uses(m, at[2L]), draws_on_fit, logical(1), seen = c(seen, key)))
   }
-  calculated <- unlist(lapply(names(models)[vapply(names(models), fitted_model, logical(1))], function(name) {
+  calculated <- unlist(lapply(names(models)[vapply(names(models), takes_part, logical(1))], function(name) {
     keys <- paste(name, names(models[[name]]@algebras), sep = ".")[seq_along(models[[name]]@algebras)]
     keys[!keys %in% used & vapply(names(models[[name]]@algebras), function(algebra) {
       draws_on_fit(c(name, algebra))

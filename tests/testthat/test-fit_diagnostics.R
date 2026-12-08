@@ -423,6 +423,93 @@ test_that("the objects of the fitted objective are found from what the fit funct
   expect_true(report(holding(NA), OpenMx::mxAlgebra(helper %*% S, name = "report")))
   expect_true("top.report" %in% nlpsem:::.diagnostic_fitted_objects(
     OpenMx::mxModel(named("top", "shared"), named("G1", "shared"), OpenMx::mxAlgebra(shared * 2, name = "report"))))
+  # The objective also reads a label through an algebra that it uses, whatever matrix holds the label. The
+  # label is then fitted; the matrix that holds it, its model and its expectation stay outside the objective.
+  through <- nlpsem:::.diagnostic_fitted_objects(OpenMx::mxModel("top", type = "RAM", manifestVars = "Y",
+    named("G1", "G1_variance"), OpenMx::mxPath("Y", arrows = 2, free = FALSE, values = 1, labels = "active[1,1]"),
+    OpenMx::mxAlgebra(G1_variance * 1, name = "active"), OpenMx::mxAlgebra(G1_variance * 2, name = "report")))
+  expect_true(all(c("top.S", "top.active", "top.report") %in% through))
+  expect_false(any(c("G1.S", "G1.expectation", "G1.fitfunction") %in% through))
+  # A calculated algebra counts in a model that has an object in the objective, with or without its
+  # expectation: here the objective of `top` is its group G1, and the expectation of `top` takes no part.
+  grouped <- function(...) "top.report" %in% nlpsem:::.diagnostic_fitted_objects(OpenMx::mxModel(
+    named("top", "top_variance"), named("G1", "G1_variance"), OpenMx::mxFitFunctionMultigroup("G1"), ...))
+  expect_true(grouped(OpenMx::mxAlgebra(G1_variance * 2, name = "report")))
+  expect_true(grouped(OpenMx::mxAlgebra(G1.S * 2, name = "report")))
+  expect_false(grouped(OpenMx::mxAlgebra(top_variance * 2, name = "report")))
+  expect_false(grouped(OpenMx::mxAlgebra(S * 2, name = "report")))
+  # An algebra of a model that the objective leaves out stays out, whatever it reads.
+  expect_false("G1.inside" %in% nlpsem:::.diagnostic_fitted_objects(OpenMx::mxModel(named("top", "top_variance"),
+    OpenMx::mxModel(named("G1", "G1_variance"), OpenMx::mxAlgebra(top_variance * 2, name = "inside")))))
+})
+
+test_that("a cached covariance algebra on fitted values is read however the objective reads them", {
+  dat <- data.frame(Y = stats::qnorm((seq_len(80) - .5) / 80))
+  run <- function(model) suppressMessages(OpenMx::mxRun(model, silent = TRUE))
+  status <- function(model, name) {
+    output <- getDiagnostics(model)
+    output$covariance$status[output$covariance$matrix %in% name]
+  }
+  # One latent variable with variance 1 and a residual variance of 0.1. The loading enters A through the
+  # algebra `loading`, which reads the free value by the name of its matrix or by its scalar label.
+  loaded <- function(by_label, ...) OpenMx::mxModel("parent", type = "RAM", manifestVars = "Y", latentVars = "F",
+    OpenMx::mxData(dat, type = "raw"),
+    OpenMx::mxPath("F", "Y", free = FALSE, values = 1, labels = "loading[1,1]"),
+    OpenMx::mxPath("F", arrows = 2, free = FALSE, values = 1),
+    OpenMx::mxPath("Y", arrows = 2, free = FALSE, values = 0.1),
+    OpenMx::mxPath("one", "Y", free = TRUE, values = 0, labels = "mean"),
+    OpenMx::mxMatrix("Full", 1, 1, free = TRUE, values = 1, labels = "lambda", name = "loading_value"),
+    if (by_label) OpenMx::mxAlgebra(lambda * 1, name = "loading") else OpenMx::mxAlgebra(loading_value * 1, name = "loading"),
+    ...)
+  # The fitted variance of Y, reported from the label, through another algebra, and through a matrix that
+  # shares the label.
+  reports <- list(
+    list(OpenMx::mxAlgebra(lambda^2 + 0.1, name = "observed_psi0")),
+    list(OpenMx::mxAlgebra(lambda^2, name = "square"), OpenMx::mxAlgebra(square + 0.1, name = "observed_psi0")),
+    list(OpenMx::mxMatrix("Full", 1, 1, free = TRUE, values = 1, labels = "lambda", name = "helper"),
+         OpenMx::mxAlgebra(helper %*% helper + 0.1, name = "observed_psi0")))
+  for (report in reports) {
+    by_matrix <- run(do.call(loaded, c(list(FALSE), report)))
+    by_label <- run(do.call(loaded, c(list(TRUE), report)))
+    expect_equal(by_label@output$status$code, 0)
+    expect_equal(by_label@output$Minus2LogLikelihood, by_matrix@output$Minus2LogLikelihood, tolerance = 1e-6)
+    expect_equal(OpenMx::omxGetParameters(by_label), OpenMx::omxGetParameters(by_matrix), tolerance = 1e-6)
+    expect_gt(abs(OpenMx::omxGetParameters(by_label)[["lambda"]] - 1), 0.01)
+    expect_equal(by_label@algebras$observed_psi0@result, by_matrix@algebras$observed_psi0@result, tolerance = 1e-6)
+    for (fit in list(by_matrix, by_label)) {
+      expect_length(getDiagnostics(fit)$issues, 0L)
+      expect_identical(status(fit, "observed_psi0"), "positive_definite")
+    }
+  }
+  # A negative report on the fitted loading is reported either way.
+  for (by_label in c(FALSE, TRUE)) {
+    negative <- run(loaded(by_label, OpenMx::mxAlgebra(-1 * lambda^2, name = "observed_psi0")))
+    expect_identical(status(negative, "observed_psi0"), "negative_variance")
+    expect_match(getDiagnostics(negative)$issues, "parent/observed_psi0", fixed = TRUE)
+  }
+
+  # A report stored in a model whose objective is the fit function of its nested model. The expectation of
+  # that model takes no part; its report is read when it draws on the fit, and not when it reads the
+  # model's own unused S.
+  active <- OpenMx::mxModel("Active", type = "RAM", manifestVars = "Y", OpenMx::mxData(dat, type = "raw"),
+    OpenMx::mxPath("Y", arrows = 2, free = TRUE, values = 1, labels = "active_variance"),
+    OpenMx::mxPath("one", "Y", free = TRUE, values = 0, labels = "active_mean"))
+  aggregate <- function(report) run(OpenMx::mxModel("aggregate", active, report,
+    OpenMx::mxAlgebra(Active.fitfunction, name = "total"), OpenMx::mxFitFunctionAlgebra("total"),
+    OpenMx::mxMatrix("Zero", 1, 1, name = "A"), OpenMx::mxMatrix("Symm", 1, 1, free = FALSE, values = -1, name = "S"),
+    OpenMx::mxMatrix("Iden", 1, 1, name = "F"), OpenMx::mxMatrix("Zero", 1, 1, name = "M"),
+    OpenMx::mxExpectationRAM("A", "S", "F", "M", dimnames = "Y"), OpenMx::mxData(dat, type = "raw")))
+  for (report in list(OpenMx::mxAlgebra(active_variance * 1, name = "report_psi0"),
+                      OpenMx::mxAlgebra(Active.S * 1, name = "report_psi0"))) {
+    fitted <- aggregate(report)
+    expect_identical(status(fitted, "report_psi0"), "positive_definite")
+    expect_identical(status(fitted, "S")[1L], "unavailable")
+    expect_length(getDiagnostics(fitted)$issues, 0L)
+  }
+  own <- aggregate(OpenMx::mxAlgebra(S * 1, name = "report_psi0"))
+  expect_equal(unname(own@algebras$report_psi0@result), matrix(-1))
+  expect_identical(status(own, "report_psi0"), "unavailable")
+  expect_length(getDiagnostics(own)$issues, 0L)
 })
 
 # A stored-results fixture with a known joint covariance. It does not fit or
