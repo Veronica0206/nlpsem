@@ -40,22 +40,27 @@
 }
 
 ## Helper: robust multinomial-logit starts for cluster-forming TICs.
-.cluster_tic_weight_starts <- function(dat, cluster_TIC, nClass, shrink = 0.7){
-  dat_nnet <- dat[dat$label %in% seq_len(nClass), c("label", cluster_TIC), drop = FALSE]
-  dat_nnet <- dat_nnet[stats::complete.cases(dat_nnet), , drop = FALSE]
+## The provisional classes come in `labels`, apart from the predictors, so a predictor column of any name
+## (a column called "label" included) is read as supplied.
+.cluster_tic_weight_starts <- function(dat, cluster_TIC, nClass, shrink = 0.7, labels = dat$label){
+  keep <- labels %in% seq_len(nClass)
+  x_raw <- dat[keep, cluster_TIC, drop = FALSE]
+  labels <- labels[keep]
+  complete <- stats::complete.cases(x_raw)
+  x_raw <- x_raw[complete, , drop = FALSE]
+  labels <- labels[complete]
 
-  intercept_only <- .cluster_tic_intercept_starts(dat_nnet$label, nClass)
+  intercept_only <- .cluster_tic_intercept_starts(labels, nClass)
   n_coef <- length(cluster_TIC) + 1
   fallback <- matrix(0, nrow = nClass, ncol = n_coef)
   fallback[, 1] <- intercept_only[, 1]
 
-  if (!nrow(dat_nnet) || length(unique(dat_nnet$label)) < 2){
+  if (!length(labels) || length(unique(labels)) < 2){
     warning("Cluster TIC starts had insufficient labeled observations; using intercept-only softmax starts.",
             call. = FALSE)
     return(fallback)
   }
 
-  x_raw <- dat_nnet[, cluster_TIC, drop = FALSE]
   x_means <- vapply(x_raw, function(col) mean(col, na.rm = TRUE), numeric(1))
   x_sds <- vapply(x_raw, function(col) stats::sd(col, na.rm = TRUE), numeric(1))
   active <- is.finite(x_sds) & x_sds > 0
@@ -68,7 +73,9 @@
 
   x_scaled <- sweep(x_raw[, active, drop = FALSE], 2, x_means[active], FUN = "-")
   x_scaled <- sweep(x_scaled, 2, x_sds[active], FUN = "/")
-  fit_dat <- data.frame(label = factor(dat_nnet$label, levels = seq_len(nClass)), x_scaled)
+  # Positional predictor names, so that no predictor can share the name of the response
+  colnames(x_scaled) <- paste0("x", seq_len(ncol(x_scaled)))
+  fit_dat <- data.frame(label = factor(labels, levels = seq_len(nClass)), x_scaled)
 
   mod_nnet <- tryCatch(
     suppressWarnings(nnet::multinom(label ~ ., data = fit_dat, trace = FALSE)),

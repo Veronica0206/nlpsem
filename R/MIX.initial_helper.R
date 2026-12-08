@@ -70,6 +70,7 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
   .safe_k <- function(x, k) if (is.null(x)) NULL else x[[k]]
   # Create an ID variable based on the number of rows in dat
   ID <- 1:nrow(dat)
+  # The provisional classes stay in a vector of their own (class_labels), so every data column is read as supplied
   # Case 1: LGCMs or LCSMs
   if (sub_Model %in% c("LGCM", "LCSM")){
     # Extract the measurement values and occasions
@@ -81,9 +82,9 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
     if (curveFun %in% c("Jenss-Bayley", "JB")){
       uni_GF[, 3] <- abs(uni_GF[, 3])
     }
-    dat$label <- .provisional_class_labels(uni_GF, nClass, .min_class_size(ncol(uni_GF), length(growth_TIC)))
+    class_labels <- .provisional_class_labels(uni_GF, nClass, .min_class_size(ncol(uni_GF), length(growth_TIC)))
     for (k in 1:nClass){
-      starts[[k]] <- getUNI.initial(dat = dat[dat$label == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
+      starts[[k]] <- getUNI.initial(dat = dat[class_labels == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
                                     records = records, growth_TIC = growth_TIC, res_scale = .safe_k(res_scale, k),
                                     intrinsic = intrinsic)
       # For mixture models, inflate data-driven residual to help class separation during optimization.
@@ -101,16 +102,16 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
     # Calculate the number of time points
     nT <- length(records)
     growth_factor <- getUNI.GF(dat_traj = dat_traj, dat_time = dat_time, nT = nT, curveFun = curveFun)
-    dat$label <- .provisional_class_labels(growth_factor, nClass,
+    class_labels <- .provisional_class_labels(growth_factor, nClass,
                                            .min_class_size(ncol(growth_factor), length(growth_TIC) + (decompose != 0)))
     for (k in 1:nClass){
       if (decompose == 0){
-        starts[[k]] <- getTVC.initial(dat = dat[dat$label == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
+        starts[[k]] <- getTVC.initial(dat = dat[class_labels == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
                                       records = records, growth_TIC = growth_TIC, TVC = TVC, decompose = decompose,
                                       res_scale = .safe_k(res_scale, k), intrinsic = intrinsic)
       }
       else if (decompose != 0){
-        starts[[k]] <- getTVC.initial(dat = dat[dat$label == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
+        starts[[k]] <- getTVC.initial(dat = dat[class_labels == k, ], t_var = t_var, y_var = y_var, curveFun = curveFun,
                                       records = records, growth_TIC = growth_TIC, TVC = TVC, decompose = decompose,
                                       res_scale = .safe_k(res_scale, k), res_cor = .safe_k(res_cor, k), intrinsic = intrinsic)
       }
@@ -134,9 +135,9 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
       uni_GF[[traj]] <- getUNI.GF(dat_traj = dat_traj, dat_time = dat_time, nT = nT, curveFun = curveFun)
     }
     uni_GF_dat <- do.call(cbind, uni_GF)
-    dat$label <- .provisional_class_labels(uni_GF_dat, nClass, .min_class_size(ncol(uni_GF_dat)))
+    class_labels <- .provisional_class_labels(uni_GF_dat, nClass, .min_class_size(ncol(uni_GF_dat)))
     for (k in 1:nClass){
-      class_dat <- dat[dat$label == k, ]
+      class_dat <- dat[class_labels == k, ]
       starts[[k]] <- getMULTI.initial(dat = class_dat, t_var = t_var, y_var = y_var,
                                       curveFun = curveFun, records = records, res_scale = .safe_k(res_scale, k),
                                       res_cor = .safe_k(res_cor, k), intrinsic = intrinsic)
@@ -166,9 +167,9 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
       uni_GF[[traj]] <- getUNI.GF(dat_traj = dat_traj, dat_time = dat_time, nT = nT, curveFun = curveFun)
     }
     uni_GF_dat <- do.call(cbind, uni_GF)
-    dat$label <- .provisional_class_labels(uni_GF_dat, nClass, .min_class_size(ncol(uni_GF_dat)))
+    class_labels <- .provisional_class_labels(uni_GF_dat, nClass, .min_class_size(ncol(uni_GF_dat)))
     for (k in 1:nClass){
-      starts[[k]] <- getMED.initial(dat = dat[dat$label == k, ], t_var = t_var, y_var = y_var, m_var = m_var,
+      starts[[k]] <- getMED.initial(dat = dat[class_labels == k, ], t_var = t_var, y_var = y_var, m_var = m_var,
                                     x_var = x_var, x_type = x_type, curveFun = curveFun, records = records,
                                     res_scale = .safe_k(res_scale, k), res_cor = .safe_k(res_cor, k))
       # For mixture models, inflate data-driven residuals to help class separation during optimization
@@ -183,13 +184,13 @@ getMIX.initial <- function(dat, nClass, prop_starts, sub_Model, cluster_TIC, t_v
   }
   # Check if cluster_TIC is not null
   if (!is.null(cluster_TIC)){
-    starts[[length(starts) + 1]] <- .cluster_tic_weight_starts(dat, cluster_TIC, nClass)
+    starts[[length(starts) + 1]] <- .cluster_tic_weight_starts(dat, cluster_TIC, nClass, labels = class_labels)
   }
   # If cluster_TIC is null
   else if (is.null(cluster_TIC)){
     # Return the starts list
     starts[[length(starts) + 1]] <- .mixture_weight_starts(prop_starts)
   }
-  attr(starts, "provisional_classes") <- dat$label
+  attr(starts, "provisional_classes") <- class_labels
   return(starts)
 }

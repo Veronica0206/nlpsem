@@ -332,12 +332,14 @@ validate_cluster_TIC_roles <- function(cluster_TIC, sub_Model, y_var, records, g
     waves <- if (is.list(records)) { if (i <= length(records)) records[[i]] } else records
     if (is.null(prefix) || is.null(waves)) character(0) else paste0(prefix, waves)
   }
-  modeled <- switch(sub_Model,
+  # The options are read by value, as the model builders read them: a named string or a factor selects
+  # the same model there, so it has to select the same set of modeled columns here.
+  modeled <- switch(as.character(sub_Model),
     LGCM = , LCSM = c(cols(y_var, 1), growth_TIC),
     TVC = c(cols(y_var, 1), cols(TVC, 1), growth_TIC),
     MGM = unlist(lapply(seq_along(y_var), function(i) cols(y_var[i], i))),
     MED = c(cols(y_var, 1), cols(m_var, 2),
-            if (identical(x_type, "baseline")) x_var else cols(x_var, 3)))
+            if (isTRUE(x_type == "baseline")) x_var else cols(x_var, 3)))
   shared <- intersect(cluster_TIC, modeled)
   if (length(shared) > 0) {
     stop("cluster_TIC names column(s) that the class-specific models also model: ",

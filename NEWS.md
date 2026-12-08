@@ -49,6 +49,12 @@
   table. Earlier versions returned an interval of zero width.
 * `ggplot2 (>= 3.4.0)` and `tidyr (>= 1.0.0)` are declared as minimum versions:
   the plots use `linewidth` and the reshaping code uses `pivot_longer()`.
+* Automatic starting values for `getMIX()` read a data column called `label` as
+  supplied. Earlier versions wrote the provisional classes into a column of
+  that name while they computed the starting values, so a growth TIC, a
+  class-membership predictor or a baseline mediation predictor called `label`
+  started from the class codes instead of its own values, and the fit could end
+  at a different solution. Users with a covariate of that name should refit.
 
 # nlpsem 1.0.0
 

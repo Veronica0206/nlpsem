@@ -109,3 +109,37 @@ test_that("getMIX() rejects a column in both roles before any fitting", {
                "cluster_TIC names column\\(s\\) that the class-specific models also model: x\\.")
   expect_error(call(cluster_TIC = "Y1"), "also model: Y1\\.")
 })
+
+test_that("the role check reads x_type and sub_Model by value, as the model builders do", {
+  roles <- function(...) nlpsem:::validate_cluster_TIC_roles(...)
+  med <- function(cluster_TIC, x_type) roles(cluster_TIC, sub_Model = "MED", y_var = "Y", m_var = "M", x_var = "x",
+                                             x_type = x_type, records = list(1:3, 1:3))
+  # A named string, a factor and a protected string all build the baseline-predictor model.
+  for (x_type in list("baseline", c(role = "baseline"), factor("baseline"), I("baseline"))) {
+    expect_error(med("x", x_type), "also model: x\\.")
+    expect_silent(med("z", x_type))
+  }
+  # With a longitudinal predictor the columns x1, x2 and x3 are modeled; a separate column x is not.
+  long <- function(cluster_TIC) roles(cluster_TIC, sub_Model = "MED", y_var = "Y", m_var = "M", x_var = "x",
+                                      x_type = c(role = "longitudinal"), records = list(1:3, 1:3, 1:3))
+  expect_silent(long("x"))
+  expect_error(long("x2"), "also model: x2\\.")
+  expect_error(roles("x", sub_Model = factor("LGCM"), y_var = "Y", records = 1:3, growth_TIC = "x"),
+               "also model: x\\.")
+  expect_silent(roles("z", sub_Model = factor("LGCM"), y_var = "Y", records = 1:3, growth_TIC = "x"))
+})
+
+test_that("getMIX() rejects a baseline predictor in both roles for a plain and for a named x_type", {
+  dat <- data.frame(T1 = 0, T2 = 1, T3 = 2, Y1 = 1, Y2 = 2, Y3 = 3, M1 = 1, M2 = 2, M3 = 3, x = 0.5, z = 0.1)
+  # The starting values come after the role check: a call that reaches them has passed it.
+  local_mocked_bindings(getMIX.initial = function(...) stop("reached the starting values"))
+  call <- function(cluster_TIC, x_type) getMIX(dat = dat, prop_starts = c(0.5, 0.5), sub_Model = "MED",
+                                               cluster_TIC = cluster_TIC, t_var = c("T", "T"), y_var = "Y",
+                                               m_var = "M", x_var = "x", x_type = x_type,
+                                               records = list(1:3, 1:3), curveFun = "LIN")
+  expect_error(call("x", "baseline"), "also model: x\\.")
+  expect_error(call("x", c(role = "baseline")), "also model: x\\.")
+  # A separate class-membership predictor passes with either form.
+  expect_error(call("z", "baseline"), "reached the starting values")
+  expect_error(call("z", c(role = "baseline")), "reached the starting values")
+})
