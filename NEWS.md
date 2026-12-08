@@ -72,13 +72,16 @@
   (`beta11_0`, `beta1_10`); joined directly, two coefficients shared the label
   `beta110` and OpenMx rejected the model. Every other model keeps its labels
   (`beta20`, `beta21`, ...).
-* `getDiagnostics()` checks a nested model when the fitted objective reaches
-  it, that is, when a fit function, an expectation, an algebra or a matrix
-  label of a fitted model names it, and when it is an independent model with
-  fitted results of its own. A nested model that nothing names is reported as
-  unavailable. In 1.0.0 its stored values were checked as estimates,
-  so a custom `MxModel` with an unused child could report covariance problems
-  that were not part of the fit.
+* `getDiagnostics()` checks a nested model when the fitted objective uses it.
+  The search starts at the fit function of the fitted model and follows what
+  each object uses in turn: groups, mixture components, expectations, algebras,
+  and matrices with their square-bracket labels and between-level joins. An
+  independent model with fitted results of its own is checked as a fit of its
+  own. Every other nested model is reported as unavailable, including one that
+  is named only by an algebra or a matrix that the fit function does not use.
+  In 1.0.0 its stored values were checked as estimates, so a custom `MxModel`
+  with an unused child could report covariance problems that were not part of
+  the fit.
 
 # nlpsem 1.0.0
 
