@@ -34,6 +34,12 @@ optimizer status. Other fit objectives, including weighted least squares,
 are outside this diagnostic's current scope. For fitted RAM models, checks
 cover the stored S matrix and its latent
 disturbance and manifest residual blocks, including jointly fitted children.
+A nested model takes part in the fitted objective when a fit function, an
+expectation, an algebra or a matrix label of a fitted model names it or one
+of its matrices or algebras, starting from the fitted model itself. An
+independent nested model with fitted results of its own is checked as a fit
+of its own. A nested model that nothing names in this way is reported as
+unavailable, because its stored matrices are not estimates.
 Cached nlpsem covariance algebras ending in \code{_psi0}, \code{_psi_r} or
 \code{_psi_s} are also inspected. Scalar-label block algebras are matched to
 their positions in RAM S. A block joining distinct variable sets is reported

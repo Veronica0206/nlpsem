@@ -24,6 +24,12 @@
 #' are outside this diagnostic's current scope. For fitted RAM models, checks
 #' cover the stored S matrix and its latent
 #' disturbance and manifest residual blocks, including jointly fitted children.
+#' A nested model takes part in the fitted objective when a fit function, an
+#' expectation, an algebra or a matrix label of a fitted model names it or one
+#' of its matrices or algebras, starting from the fitted model itself. An
+#' independent nested model with fitted results of its own is checked as a fit
+#' of its own. A nested model that nothing names in this way is reported as
+#' unavailable, because its stored matrices are not estimates.
 #' Cached nlpsem covariance algebras ending in \code{_psi0}, \code{_psi_r} or
 #' \code{_psi_s} are also inspected. Scalar-label block algebras are matched to
 #' their positions in RAM S. A block joining distinct variable sets is reported
@@ -107,6 +113,9 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
       negative_variances = check$negative_diagonals, detail = check$detail,
       stringsAsFactors = FALSE)
   }
+  # Models that the fitted objective reaches; a nested model outside it is not read as estimates
+  in_objective <- if (fitted) .diagnostic_fitted_models(object) else character()
+  not_fitted <- if (fitted) "Model takes no part in the fitted objective" else "Model has no fitted results"
   walk <- function(model, path, jointly_fitted) {
     ram <- methods::is(model@expectation, "MxExpectationRAM")
     if (ram) {
@@ -114,7 +123,7 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
       S <- if (length(ref) == 1L) model@matrices[[ref]] else NULL
       if (!jointly_fitted) {
         add(path, if (length(ref) == 1L) ref else "S", "RAM disturbances",
-            unavailable = "Model has no fitted results; starts are not checked as estimates")
+            unavailable = paste0(not_fitted, "; ", if (fitted) "stored values" else "starts", " are not checked as estimates"))
       } else if (is.null(S)) {
         add(path, if (length(ref) == 1L) ref else "S", "RAM disturbances",
             unavailable = "RAM S is not a local stored matrix")
@@ -133,7 +142,7 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
       }
       covariances <- grep("_psi(0|_r|_s)$", names(model@algebras), value = TRUE)
       for (name in covariances) {
-        unavailable <- if (!jointly_fitted) "Model has no fitted results" else if (
+        unavailable <- if (!jointly_fitted) not_fitted else if (
           .diagnostic_has_definition_variables(model, name)) "Definition-variable covariance requires row-specific evaluation" else NULL
         values <- model@algebras[[name]]@result
         cross <- if (!is.null(S)) {
@@ -164,7 +173,7 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
       add(path, NA_character_, "Covariance", unavailable = "Only stored RAM covariance matrices are supported")
     }
     for (name in names(model@submodels)) {
-      walk(model@submodels[[name]], paste(path, name, sep = "/"), jointly_fitted)
+      walk(model@submodels[[name]], paste(path, name, sep = "/"), model@submodels[[name]]@name %in% in_objective)
     }
   }
   walk(object, object@name, fitted)
@@ -242,6 +251,46 @@ getDiagnostics <- function(object, tolerance = 1e-8) {
          "Definition-variable covariances and other unsupported expectations are not fully checked",
          "Identification, global optimality, repeated-start stability, and interval calibration are not established",
          "Stored outputs can be stale if a fitted model was manually modified"))
+}
+
+# Names of the models that the fitted objective reaches from `model`: the model itself and, in turn, every
+# model of its tree that a reached model names in its fit function, its expectation, an algebra or a matrix
+# label ("G1", "G1.fitfunction", "G1.S[1,1]"). A nested model that nothing names does not enter the objective,
+# even though OpenMx stores it with the fit. An independent nested model is optimized on its own and keeps its
+# own results, so it starts an objective of its own.
+.diagnostic_fitted_models <- function(model) {
+  models <- list()
+  collect <- function(m) {
+    models[[m@name]] <<- m
+    for (child in m@submodels) collect(child)
+  }
+  collect(model)
+  text_slots <- function(x) {
+    if (is.null(x)) return(character())
+    unlist(lapply(methods::slotNames(x), function(s) {
+      value <- methods::slot(x, s)
+      if (is.character(value)) value else character()
+    }))
+  }
+  named_by <- function(m) {
+    references <- c(text_slots(m@fitfunction), text_slots(m@expectation),
+                    unlist(lapply(m@algebras, function(a) all.names(a@formula, functions = FALSE))),
+                    unlist(lapply(m@matrices, function(x) as.vector(x@labels))))
+    references <- references[!is.na(references)]
+    intersect(unique(c(references, sub("[.].*$", "", references))), names(models))
+  }
+  own_fit <- function(m) {
+    fit <- m@output$Minus2LogLikelihood
+    code <- m@output$status$code
+    isTRUE(m@independent) && length(fit) == 1L && is.finite(fit) && length(code) == 1L && is.finite(code)
+  }
+  reached <- queue <- unique(c(model@name, names(models)[vapply(models, own_fit, logical(1))]))
+  while (length(queue)) {
+    new <- setdiff(named_by(models[[queue[1L]]]), reached)
+    reached <- c(reached, new)
+    queue <- c(queue[-1L], new)
+  }
+  reached
 }
 
 # Recognize scalar-label blocks by their placement in S, not by their names or
