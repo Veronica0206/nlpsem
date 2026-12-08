@@ -62,6 +62,10 @@
   models and the growth-component labels of time-varying covariate plots read
   `sub_Model` and `y_model` in the same way; in 1.0.0 they were skipped for an
   option given as a named string or a factor.
+* `getIndFS()` keeps every definition variable of the fitted model, whatever
+  characters its column name holds. In 1.0.0, individual measurement times with
+  a prefix written outside ASCII were dropped before scoring, which then stopped
+  with "undefined columns selected".
 
 # nlpsem 1.0.0
 
