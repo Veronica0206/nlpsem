@@ -66,6 +66,12 @@
   characters its column name holds. In 1.0.0, individual measurement times with
   a prefix written outside ASCII were dropped before scoring, which then stopped
   with "undefined columns selected".
+* `getMIX()` builds mixtures with eleven or more classes and ten or more
+  class-membership predictors. For these models an underscore separates the
+  class and coefficient indices in the labels of the membership coefficients
+  (`beta11_0`, `beta1_10`); joined directly, two coefficients shared the label
+  `beta110` and OpenMx rejected the model. Every other model keeps its labels
+  (`beta20`, `beta21`, ...).
 
 # nlpsem 1.0.0
 

@@ -254,6 +254,56 @@ test_that("cluster TIC output names adapt to the number of predictors", {
   )
 })
 
+test_that("gate labels keep their form where it is unique and separate the indices where it is not", {
+  joined <- function(nClass, nTIC) matrix(paste0("beta", rep(seq_len(nClass), times = nTIC + 1L),
+                                                 rep(0:nTIC, each = nClass)), nrow = nClass)
+  for (nClass in c(2L, 3L, 10L, 11L, 21L)) for (nTIC in c(1L, 9L, 10L, 20L)) {
+    info <- paste(nClass, "classes,", nTIC, "predictors")
+    labels <- nlpsem:::.cluster_tic_labels(nClass, nTIC)
+    expect_identical(dim(labels), c(nClass, nTIC + 1L), info = info)
+    expect_identical(anyDuplicated(as.vector(labels)), 0L, info = info)
+    # The joined form repeats a label only with eleven or more classes and ten or more predictors; every
+    # other model keeps the labels it always had.
+    expect_identical(anyDuplicated(as.vector(joined(nClass, nTIC))) > 0L, nClass >= 11L && nTIC >= 10L, info = info)
+    if (nClass < 11L || nTIC < 10L) expect_identical(labels, joined(nClass, nTIC), info = info)
+    expect_identical(nlpsem:::.cluster_tic_param_names(nClass, paste0("g", seq_len(nTIC))),
+                     as.vector(t(labels[-1L, , drop = FALSE])), info = info)
+  }
+  labels <- nlpsem:::.cluster_tic_labels(11L, 10L)
+  expect_identical(c(labels[11, 1], labels[1, 11], labels[2, 2]), c("beta11_0", "beta1_10", "beta2_1"))
+})
+
+test_that("OpenMx accepts a mixture with 11 classes and 10 class-membership predictors", {
+  set.seed(4)
+  n <- 220L
+  class <- rep(0:1, each = n / 2)
+  dat <- data.frame(ID = seq_len(n))
+  tic <- paste0("g", 1:10)
+  for (name in tic) dat[[name]] <- rnorm(n)
+  for (j in 1:3) {
+    dat[[paste0("T", j)]] <- j - 1
+    dat[[paste0("Y", j)]] <- 10 + 5 * class + (1 + 0.5 * class) * (j - 1) + rnorm(n)
+  }
+  two <- nlpsem:::getMIX.initial(dat = dat, nClass = 2, prop_starts = c(0.5, 0.5), sub_Model = "LGCM",
+                                 cluster_TIC = tic, t_var = "T", records = 1:3, y_var = "Y", curveFun = "LIN",
+                                 m_var = NULL, x_var = NULL, x_type = NULL, TVC = NULL, decompose = NULL,
+                                 growth_TIC = NULL, res_scale = NULL, res_cor = NULL, intrinsic = FALSE)
+  # Eleven copies of one class's starting values and a zero gate: the labels are under test, not the solution.
+  starts <- c(rep(two[1], 11), list(matrix(0, 11, 11)))
+  model <- nlpsem:::getMIX.mxModel(dat = dat, nClass = 11, sub_Model = "LGCM", cluster_TIC = tic, t_var = "T",
+                                   y_var = "Y", curveFun = "LIN", intrinsic = FALSE, records = 1:3, y_model = NULL,
+                                   m_var = NULL, x_var = NULL, x_type = NULL, TVC = NULL, decompose = NULL,
+                                   growth_TIC = NULL, starts = starts, res_cor = NULL)
+  gate <- model$classbeta
+  expect_identical(anyDuplicated(as.vector(gate$labels)), 0L)
+  expect_identical(as.vector(t(gate$labels[-1, , drop = FALSE])), nlpsem:::.cluster_tic_param_names(11, tic))
+  expect_false(any(gate$free[1, ]))
+  expect_true(all(gate$free[-1, ]))
+  # Earlier, OpenMx stopped here: "beta110" named a free and a fixed coefficient.
+  prepared <- suppressMessages(OpenMx::mxRun(model, useOptimizer = FALSE, silent = TRUE))
+  expect_true(is.finite(prepared$output$Minus2LogLikelihood))
+})
+
 test_that(".ensure_pd repairs slightly indefinite matrices", {
   mat <- matrix(c(1, 2, 2, 1), nrow = 2)
   repaired <- NULL
