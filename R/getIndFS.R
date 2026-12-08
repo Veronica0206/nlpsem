@@ -80,13 +80,14 @@ getIndFS <- function(model, FS_type = "Regression"){
 }
 
 ## Variables referenced by a fitted model: manifest variables plus definition variables (`data.*` labels or
-## algebra references).
+## algebra references). A definition variable is read whole from its label or algebra symbol, so a column
+## name may hold any characters (a time prefix written outside ASCII included).
 .model_variables <- function(model){
-  labels <- unlist(lapply(model@matrices, function(mat) mat$labels))
-  formulas <- vapply(model@algebras, function(alg) paste(deparse(alg$formula), collapse = " "), character(1))
-  text <- c(labels, formulas)
-  defvars <- unlist(regmatches(text, gregexpr("data\\.[A-Za-z0-9_.]+", text)))
-  unique(c(model@manifestVars, sub("^data\\.", "", defvars)))
+  labels <- unlist(lapply(model@matrices, function(mat) as.vector(mat$labels)))
+  symbols <- unlist(lapply(model@algebras, function(alg) all.names(alg$formula, functions = FALSE)))
+  references <- c(labels, symbols)
+  references <- references[!is.na(references) & grepl("(^|[.])data[.]", references)]
+  unique(c(model@manifestVars, sub("^(.*?[.])?data[.]", "", references, perl = TRUE)))
 }
 
 ## Reduce the stored raw data to the variables the model uses and give the model a scoring-safe name.

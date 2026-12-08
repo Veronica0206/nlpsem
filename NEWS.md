@@ -55,6 +55,33 @@
   class-membership predictor or a baseline mediation predictor called `label`
   started from the class codes instead of its own values, and the fit could end
   at a different solution. Users with a covariate of that name should refit.
+* `plot()` reads the saved `sub_Model` and `x_type` of a fit by value, as
+  `getFigure()` reads them. In 1.0.0, a longitudinal mediation model fitted with
+  `x_type` given as a named string or a factor stopped in the default plot with
+  a request for display names. The process-name checks of the multivariate
+  models and the growth-component labels of time-varying covariate plots read
+  `sub_Model` and `y_model` in the same way; in 1.0.0 they were skipped for an
+  option given as a named string or a factor.
+* `getIndFS()` keeps every definition variable of the fitted model, whatever
+  characters its column name holds. In 1.0.0, individual measurement times with
+  a prefix written outside ASCII were dropped before scoring, which then stopped
+  with "undefined columns selected".
+* `getMIX()` builds mixtures with eleven or more classes and ten or more
+  class-membership predictors. For these models an underscore separates the
+  class and coefficient indices in the labels of the membership coefficients
+  (`beta11_0`, `beta1_10`); joined directly, two coefficients shared the label
+  `beta110` and OpenMx rejected the model. Every other model keeps its labels
+  (`beta20`, `beta21`, ...).
+* `getDiagnostics()` checks a nested model when the fitted objective uses it.
+  The search starts at the fit function of the fitted model and follows what
+  each object uses in turn: groups, mixture components, expectations, algebras,
+  and matrices with their square-bracket labels and between-level joins. An
+  independent model with fitted results of its own is checked as a fit of its
+  own. Every other nested model is reported as unavailable, including one that
+  is named only by an algebra or a matrix that the fit function does not use.
+  In 1.0.0 its stored values were checked as estimates, so a custom `MxModel`
+  with an unused child could report covariance problems that were not part of
+  the fit.
 
 # nlpsem 1.0.0
 

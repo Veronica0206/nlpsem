@@ -87,7 +87,7 @@ getMIX.mxModel <- function(dat, nClass, sub_Model, cluster_TIC, t_var, y_var, cu
   if (!is.null(cluster_TIC)){
     classBeta <- mxMatrix(type = "Full", nrow = nClass, ncol = length(cluster_TIC) + 1,
                           free = rep(c(FALSE, rep(TRUE, nClass - 1)), length(cluster_TIC) + 1), values = starts[[length(starts)]],
-                          labels = paste0("beta", rep(1:nClass), rep(0:length(cluster_TIC), each = nClass)),
+                          labels = .cluster_tic_labels(nClass, length(cluster_TIC)),
                           name = "classbeta")
     classPV <- mxMatrix(nrow = length(cluster_TIC) + 1, ncol = 1, labels = c("ONE", paste0("data.", cluster_TIC)),
                         values = 1, name = "weightsV")

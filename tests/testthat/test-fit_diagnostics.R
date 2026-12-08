@@ -132,13 +132,146 @@ test_that("jointly fitted children and mixture component sizes are inspected", {
   expect_identical(covariate$component_sizes$status, "available")
   expect_equal(sum(covariate$component_sizes$table$posterior_n), 500, tolerance = 1e-10)
   group <- OpenMx::mxModel("joint", OpenMx::mxRename(.diagnostics_example(), "First"),
-                           OpenMx::mxRename(.diagnostics_example(), "Second"))
+                           OpenMx::mxRename(.diagnostics_example(), "Second"),
+                           OpenMx::mxFitFunctionMultigroup(c("First", "Second")))
   group@output <- .diagnostics_example()@output
   group@submodels$Second@matrices$S@values["F", "F"] <- -1
   output <- getDiagnostics(group)
   expect_equal(length(unique(output$covariance$model)), 2L)
   expect_true(any(grepl("Second", output$covariance$model[output$covariance$status == "negative_variance"])))
   expect_identical(output$component_sizes$status, "not_applicable")
+})
+
+test_that("a nested model outside the fitted objective is not read as estimates", {
+  dat <- data.frame(Y = stats::qnorm((seq_len(80) - .5) / 80))
+  ram <- function(name, free, variance) OpenMx::mxModel(name, type = "RAM", manifestVars = "Y",
+    OpenMx::mxPath("Y", arrows = 2, free = free, values = variance, labels = if (free) paste0(name, "_variance") else NA),
+    OpenMx::mxPath("one", "Y", free = free, values = 0, labels = if (free) paste0(name, "_mean") else NA),
+    OpenMx::mxData(dat, type = "raw"))
+  run <- function(model) suppressMessages(OpenMx::mxRun(model, silent = TRUE))
+  alone <- run(ram("parent", TRUE, 1))
+  # A nested model with a fixed negative variance that nothing names
+  nested <- run(OpenMx::mxModel(ram("parent", TRUE, 1), ram("spare", FALSE, -5)))
+  expect_equal(nested@output$status$code, 0)
+  expect_equal(nested@output$Minus2LogLikelihood, alone@output$Minus2LogLikelihood)
+  output <- getDiagnostics(nested)
+  expect_length(output$issues, 0L)
+  expect_identical(output$issues, getDiagnostics(alone)$issues)
+  spare <- output$covariance[output$covariance$model == "parent/spare", ]
+  expect_identical(spare$status, "unavailable")
+  expect_match(spare$detail, "takes no part in the fitted objective")
+  expect_identical(output$covariance[output$covariance$model == "parent", ],
+                   getDiagnostics(alone)$covariance)
+
+  # The same nested model, named by an algebra or by a matrix that the fit function does not use: the fit
+  # is the same fit, and the nested model stays outside it.
+  reporting <- run(OpenMx::mxModel(ram("parent", TRUE, 1), ram("spare", FALSE, -5),
+                                   OpenMx::mxAlgebra(spare.S, name = "report_only")))
+  copying <- run(OpenMx::mxModel(ram("parent", TRUE, 1), ram("spare", FALSE, -5),
+    OpenMx::mxMatrix("Full", 1, 1, free = FALSE, values = 0, labels = "spare.S[1,1]", name = "report_copy")))
+  for (unused in list(reporting, copying)) {
+    expect_equal(unused@output$status$code, 0)
+    expect_equal(unused@output$Minus2LogLikelihood, alone@output$Minus2LogLikelihood)
+    expect_equal(OpenMx::omxGetParameters(unused), OpenMx::omxGetParameters(alone))
+    output <- getDiagnostics(unused)
+    expect_length(output$issues, 0L)
+    spare <- output$covariance[output$covariance$model == "parent/spare", ]
+    expect_identical(spare$status, "unavailable")
+    expect_match(spare$detail, "takes no part in the fitted objective")
+    expect_identical(output$covariance[output$covariance$model == "parent", ],
+                     getDiagnostics(alone)$covariance)
+  }
+
+  # A child that the objective names is still read, and one that it does not name is not.
+  first <- OpenMx::mxRename(.diagnostics_example(), "First")
+  second <- OpenMx::mxRename(.diagnostics_example(), "Second")
+  second@matrices$S@values["F", "F"] <- -1
+  stored <- function(...) {
+    model <- OpenMx::mxModel("joint", first, second, ...)
+    model@output <- .diagnostics_example()@output
+    model
+  }
+  flags_second <- function(model) any(grepl("joint/Second", getDiagnostics(model)$issues, fixed = TRUE))
+  expect_true(flags_second(stored(OpenMx::mxFitFunctionMultigroup(c("First", "Second")))))
+  expect_true(flags_second(stored(OpenMx::mxAlgebra(First.fitfunction + Second.fitfunction, name = "total"),
+                                  OpenMx::mxFitFunctionAlgebra("total"))))
+  expect_false(flags_second(stored(OpenMx::mxFitFunctionMultigroup("First"))))
+  expect_false(flags_second(stored()))
+  # A matrix that copies a value of the second child brings the child in when the objective uses the
+  # matrix, and not when the matrix is only stored.
+  copy <- OpenMx::mxMatrix("Full", 1, 1, free = FALSE, values = 0, labels = "Second.S[1,1]", name = "copy")
+  expect_true(flags_second(stored(copy, OpenMx::mxAlgebra(First.fitfunction + copy, name = "total"),
+                                  OpenMx::mxFitFunctionAlgebra("total"))))
+  expect_false(flags_second(stored(copy, OpenMx::mxAlgebra(First.fitfunction * 1, name = "total"),
+                                   OpenMx::mxFitFunctionAlgebra("total"))))
+  expect_false(flags_second(stored(OpenMx::mxAlgebra(Second.S * 2, name = "report"),
+                                   OpenMx::mxFitFunctionMultigroup("First"))))
+
+  # An independent nested model is optimized on its own: it is read as a fit of its own.
+  side <- run(OpenMx::mxModel(ram("parent", TRUE, 1), OpenMx::mxModel(ram("side", TRUE, 1), independent = TRUE)))
+  expect_equal(side$side@output$status$code, 0)
+  checked <- getDiagnostics(side)$covariance
+  expect_setequal(checked$status[checked$model == "parent/side"], "positive_definite")
+  side@submodels$side@matrices$S@values["Y", "Y"] <- -1
+  expect_true(any(grepl("parent/side", getDiagnostics(side)$issues, fixed = TRUE)))
+})
+
+test_that("the models of the fitted objective are found from what the fit function uses", {
+  leaf <- function(name) OpenMx::mxModel(name, type = "RAM", manifestVars = "Y",
+                                         OpenMx::mxPath("Y", arrows = 2, free = FALSE, values = 1))
+  reached <- function(...) nlpsem:::.diagnostic_fitted_models(OpenMx::mxModel("top", leaf("G1"), leaf("G2"), ...))
+  expect_identical(reached(), "top")
+  expect_setequal(reached(OpenMx::mxFitFunctionMultigroup(c("G1", "G2"))), c("top", "G1", "G2"))
+  expect_setequal(reached(OpenMx::mxFitFunctionMultigroup("G1.fitfunction")), c("top", "G1"))
+  expect_setequal(reached(OpenMx::mxMatrix("Full", 2, 1, values = 1, name = "w"),
+                          OpenMx::mxExpectationMixture(c("G1", "G2"), weights = "w", scale = "softmax"),
+                          OpenMx::mxFitFunctionML()), c("top", "G1", "G2"))
+  expect_setequal(reached(OpenMx::mxAlgebra(G2.fitfunction * 1, name = "total"),
+                          OpenMx::mxFitFunctionAlgebra("total")), c("top", "G2"))
+  expect_setequal(reached(OpenMx::mxAlgebra(G2.objective * 1, name = "total"),
+                          OpenMx::mxFitFunctionAlgebra("total")), c("top", "G2"))
+  # An algebra or a matrix that the fit function does not use brings no model in, whatever it names.
+  copy <- OpenMx::mxMatrix("Full", 1, 1, labels = "G2.S[1,1]", name = "copy")
+  expect_identical(reached(copy), "top")
+  expect_identical(reached(OpenMx::mxAlgebra(G2.S * 2, name = "report")), "top")
+  expect_setequal(reached(copy, OpenMx::mxAlgebra(G2.S * 2, name = "report"),
+                          OpenMx::mxFitFunctionMultigroup("G1")), c("top", "G1"))
+  expect_setequal(reached(copy, OpenMx::mxAlgebra(G1.fitfunction * 1, name = "total"),
+                          OpenMx::mxFitFunctionAlgebra("total")), c("top", "G1"))
+  # The same matrix brings the model in once the objective uses it, directly or through another algebra.
+  expect_setequal(reached(copy, OpenMx::mxAlgebra(G1.fitfunction + copy, name = "total"),
+                          OpenMx::mxFitFunctionAlgebra("total")), c("top", "G1", "G2"))
+  expect_setequal(reached(copy, OpenMx::mxAlgebra(copy * 2, name = "twice"),
+                          OpenMx::mxAlgebra(G1.fitfunction + twice, name = "total"),
+                          OpenMx::mxFitFunctionAlgebra("total")), c("top", "G1", "G2"))
+  # A parameter label and a definition variable name no object of another model.
+  expect_identical(reached(OpenMx::mxMatrix("Full", 1, 2, labels = c("G2_variance", "G2.data.x"), name = "used"),
+                           OpenMx::mxAlgebra(used * 1, name = "total"), OpenMx::mxFitFunctionAlgebra("total")), "top")
+  # An R fit function can read any model below it.
+  expect_setequal(reached(OpenMx::mxFitFunctionR(function(model, state) 0)), c("top", "G1", "G2"))
+  # The expectation of the fitted model uses its own matrices: a square-bracket label in its S names the
+  # model that holds the value, and a between-level matrix names the model that it joins.
+  source <- OpenMx::mxModel("parent", type = "RAM", manifestVars = "Y", leaf("G1"), leaf("G2"),
+                            OpenMx::mxPath("Y", arrows = 2, free = FALSE, values = 1, labels = "G2.S[1,1]"))
+  expect_setequal(nlpsem:::.diagnostic_fitted_models(source), c("parent", "G2"))
+  upper <- OpenMx::mxModel("district", type = "RAM", latentVars = "u",
+                           OpenMx::mxData(data.frame(id = 1:3), type = "raw", primaryKey = "id"),
+                           OpenMx::mxPath("u", arrows = 2, free = TRUE, values = 1, labels = "between"))
+  lower <- OpenMx::mxModel("student", type = "RAM", upper, leaf("spare"), manifestVars = "Y",
+                           OpenMx::mxData(data.frame(id = rep(1:3, each = 2), Y = c(-1, 1, 0, 2, -2, 0)), type = "raw"),
+                           OpenMx::mxPath("Y", arrows = 2, free = TRUE, values = 1, labels = "within"),
+                           OpenMx::mxPath("district.u", "Y", free = FALSE, values = 1, joinKey = "id"))
+  expect_setequal(nlpsem:::.diagnostic_fitted_models(lower), c("student", "district"))
+  lower@output <- .diagnostics_example()@output
+  checked <- getDiagnostics(lower)$covariance
+  expect_setequal(checked$status[checked$model == "student/district"], "positive_definite")
+  expect_setequal(checked$status[checked$model == "student/spare"], "unavailable")
+  # One level down: a model is reached in turn through a reached model, and not through one left outside.
+  inner <- OpenMx::mxModel("inner", leaf("G1"), leaf("G2"), OpenMx::mxFitFunctionMultigroup(c("G1", "G2")))
+  expect_identical(nlpsem:::.diagnostic_fitted_models(OpenMx::mxModel("top", inner, leaf("spare"))), "top")
+  expect_setequal(nlpsem:::.diagnostic_fitted_models(
+    OpenMx::mxModel("top", inner, leaf("spare"), OpenMx::mxFitFunctionMultigroup("inner"))),
+    c("top", "inner", "G1", "G2"))
 })
 
 # A stored-results fixture with a known joint covariance. It does not fit or

@@ -191,7 +191,7 @@ getMIX <- function(dat, prop_starts, sub_Model, cluster_TIC = NULL, t_var, recor
   validate_cluster_TIC_roles(cluster_TIC, sub_Model = sub_Model, y_var = y_var, records = records,
                              growth_TIC = growth_TIC, TVC = TVC, m_var = m_var, x_var = x_var,
                              x_type = x_type)
-  if (identical(sub_Model, "MGM")) validate_mgm_names(y_var, y_model)
+  if (isTRUE(sub_Model == "MGM")) validate_mgm_names(y_var, y_model)
   nClass <- length(prop_starts)
   if (paramOut && !is.null(names)) {
     expected_names <- .auto_names_subModel(sub_Model, curveFun, intrinsic, growth_TIC,

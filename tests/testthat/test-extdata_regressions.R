@@ -206,6 +206,42 @@ test_that("getIndFS reduces the data to the model variables", {
   expect_setequal(colnames(prepared$data$observed), used)
 })
 
+test_that("scoring variables are read whole from matrix labels and algebra symbols", {
+  skip_if_not(isTRUE(l10n_info()[["UTF-8"]]), "a UTF-8 locale is needed for the column names")
+  time <- "時"   # a time prefix written outside ASCII
+  model <- OpenMx::mxModel("scoring", type = "RAM", manifestVars = c("Y1", "Y2"), latentVars = "eta",
+    OpenMx::mxPath("eta", c("Y1", "Y2"), free = FALSE, values = c(0, 1), labels = paste0("data.", time, 1:2)),
+    OpenMx::mxMatrix("Full", 1, 1, free = FALSE, labels = "scoring.data.weight", name = "w"),
+    OpenMx::mxAlgebraFromString(paste0("data.", time, "3 - data.T_4 + w"), name = "shift"))
+  expect_setequal(nlpsem:::.model_variables(model),
+                  c("Y1", "Y2", paste0(time, 1:3), "T_4", "weight"))
+})
+
+test_that("getIndFS scores a fit whose time columns are named outside ASCII", {
+  skip_on_cran()   # one small growth fit and two scoring runs
+  skip_if_not(isTRUE(l10n_info()[["UTF-8"]]), "a UTF-8 locale is needed for the column names")
+  time <- "時"
+  set.seed(3)
+  n <- 60L
+  dat <- data.frame(ID = seq_len(n), unused = rnorm(n))
+  intercept <- rnorm(n, 10, 2); slope <- rnorm(n, 1, 0.3)
+  for (j in 1:5) {
+    dat[[paste0(time, j)]] <- (j - 1) + runif(n, -0.1, 0.1)
+    dat[[paste0("Y", j)]] <- intercept + slope * dat[[paste0(time, j)]] + rnorm(n)
+  }
+  m <- suppressMessages(getLGCM(dat, t_var = time, y_var = "Y", curveFun = "LIN", intrinsic = FALSE,
+                                records = 1:5))@mxOutput
+  expect_equal(m@output$status$code, 0)
+  # The individual measurement times are definition variables of the fit: they stay, the unused columns go.
+  expect_setequal(colnames(nlpsem:::.prepare_FS_model(m)$data$observed), c(paste0("Y", 1:5), paste0(time, 1:5)))
+  fs <- suppressMessages(getIndFS(m, FS_type = "Regression"))
+  direct <- suppressMessages(OpenMx::mxFactorScores(OpenMx::mxRename(m, "direct"), type = "Regression"))
+  expect_equal(dim(fs@scores_est), c(60L, 2L))
+  expect_equal(unname(fs@scores_est), unname(direct[, , 1]))
+  expect_equal(unname(fs@scores_se), unname(direct[, , 2]))
+  expect_true(all(is.finite(fs@scores_est)) && all(is.finite(fs@scores_se)))
+})
+
 test_that("getIndFS keeps regression scores unchanged by the data reduction", {
   skip_on_cran()   # regression scores for 500 persons take about 30 s
   eL <- .load_extdata("getLGCM_examples.RData")

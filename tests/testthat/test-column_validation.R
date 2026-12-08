@@ -143,3 +143,24 @@ test_that("getMIX() rejects a baseline predictor in both roles for a plain and f
   expect_error(call("z", "baseline"), "reached the starting values")
   expect_error(call("z", c(role = "baseline")), "reached the starting values")
 })
+
+test_that("the process-name checks read sub_Model and y_model by value", {
+  # The pair ("A", "B") and the process "AB" would share the identifier "AB".
+  dat <- data.frame(grp = rep(1:2, each = 3), T1 = 0, T2 = 1, T3 = 2)
+  for (prefix in c("A", "AB", "B")) for (j in 1:3) dat[[paste0(prefix, j)]] <- j + seq_len(6) / 10
+  # The starting values come after the name check: a call that reaches them has skipped it.
+  local_mocked_bindings(getMIX.initial = function(...) stop("reached the starting values"),
+                        getMGroup.initial = function(...) stop("reached the starting values"))
+  for (sub_Model in list("MGM", c(model = "MGM"), factor("MGM"), I("MGM"))) {
+    expect_error(getMIX(dat = dat, prop_starts = c(0.5, 0.5), sub_Model = sub_Model, t_var = rep("T", 3),
+                        records = list(1:3, 1:3, 1:3), y_var = c("A", "AB", "B"), curveFun = "LIN",
+                        intrinsic = FALSE, y_model = "LGCM"), "Ambiguous multivariate names")
+    expect_error(getMGroup(dat = dat, grp_var = "grp", sub_Model = sub_Model, t_var = rep("T", 3),
+                           records = list(1:3, 1:3, 1:3), y_var = c("A", "AB", "B"), curveFun = "LIN",
+                           intrinsic = FALSE, y_model = "LGCM"), "Ambiguous multivariate names")
+  }
+  for (y_model in list("LCSM", c(model = "LCSM"), factor("LCSM"))) {
+    expect_error(nlpsem:::validate_mgm_names(c("Y", "y"), y_model), "letter case")
+  }
+  expect_silent(nlpsem:::validate_mgm_names(c("Y", "y"), c(model = "LGCM")))
+})

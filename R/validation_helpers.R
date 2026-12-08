@@ -415,7 +415,7 @@ validate_med_names <- function(y_var, m_var, x_var, x_type) {
 validate_mgm_names <- function(y_var, y_model = NULL) {
   y_var <- as.character(y_var)
   if (anyDuplicated(y_var)) stop("The process prefixes in 'y_var' must be distinct.", call. = FALSE)
-  if (identical(y_model, "LCSM") && anyDuplicated(tolower(y_var))) {
+  if (isTRUE(y_model == "LCSM") && anyDuplicated(tolower(y_var))) {
     stop("The process prefixes in 'y_var' must differ in more than letter case for a latent change score model.",
          call. = FALSE)
   }

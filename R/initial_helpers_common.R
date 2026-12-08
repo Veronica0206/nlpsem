@@ -156,10 +156,22 @@
   out
 }
 
-## Helper: names for cluster-TIC multinomial coefficients in output.
+## Helper: labels of the cluster-TIC multinomial coefficients, one row per class and one column per coefficient
+## (the intercept first). The class and coefficient indices are joined directly ("beta21"), as in every model
+## built so far, whenever that gives each cell a label of its own. It does not with eleven or more classes and
+## ten or more predictors (class 11's intercept and class 1's tenth coefficient would both be "beta110"); an
+## underscore then separates the two indices ("beta11_0", "beta1_10").
+.cluster_tic_labels <- function(nClass, nTIC){
+  class <- rep(seq_len(nClass), times = nTIC + 1L)
+  coefficient <- rep(0:nTIC, each = nClass)
+  labels <- paste0("beta", class, coefficient)
+  if (anyDuplicated(labels)) labels <- paste0("beta", class, "_", coefficient)
+  matrix(labels, nrow = nClass)
+}
+
+## Helper: names for cluster-TIC multinomial coefficients in output, class by class from the second class on.
 .cluster_tic_param_names <- function(nClass, cluster_TIC){
-  coef_labels <- c("0", seq_along(cluster_TIC))
-  paste0("beta", rep(2:nClass, each = length(coef_labels)), rep(coef_labels, times = nClass - 1))
+  as.vector(t(.cluster_tic_labels(nClass, length(cluster_TIC))[-1L, , drop = FALSE]))
 }
 
 ## Helper: damp non-intrinsic BLS multivariate covariance starts for class-specific fits.
