@@ -84,9 +84,12 @@
   is reported as unavailable, including one that is named only by an algebra or
   a matrix that the fit function does not use. An R fit function can read every
   object of its model and of the models nested in it, so all of them are
-  checked. In 1.0.0 the stored values of every nested RAM model were checked as
-  estimates, so a custom `MxModel` with an unused child could report covariance
-  problems that were not part of the fit.
+  checked. A cached covariance algebra that the objective does not use is
+  checked when it draws on the fit alone: on objects of models whose
+  expectation the objective uses, and on scalar labels held by a matrix that
+  the objective uses. In 1.0.0 the stored values of every nested RAM model were
+  checked as estimates, so a custom `MxModel` with an unused child could report
+  covariance problems that were not part of the fit.
 
 # nlpsem 1.0.0
 

@@ -232,6 +232,49 @@ test_that("a nested model outside the fitted objective is not read as estimates"
   expect_identical(outside$status, "unavailable")
   expect_match(outside$detail, "Takes no part in the fitted objective")
 
+  # A scalar label names the value of the matrix entries that carry it. A cached algebra that reads the
+  # fixed variance of the unused model through its label reads the same value as one that names the matrix.
+  labelled <- ram("spare", FALSE, -5)
+  labelled@matrices$S@labels["Y", "Y"] <- "unused_variance"
+  by_label <- list(
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), labelled, OpenMx::mxAlgebra(unused_variance * 1, name = "report_psi0"))),
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), labelled, OpenMx::mxAlgebra(unused_variance * 1, name = "through"),
+                        OpenMx::mxAlgebra(through * 1, name = "report_psi0"))),
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), labelled,
+      OpenMx::mxMatrix("Full", 1, 1, free = FALSE, values = -5, labels = "unused_variance", name = "helper"),
+      OpenMx::mxAlgebra(helper * 1, name = "report_psi0"))))
+  for (outside in by_label) {
+    expect_equal(outside@output$status$code, 0)
+    expect_equal(outside@output$Minus2LogLikelihood, alone@output$Minus2LogLikelihood)
+    expect_equal(OpenMx::omxGetParameters(outside), OpenMx::omxGetParameters(alone))
+    expect_equal(unname(outside@algebras$report_psi0@result), matrix(-5))
+    output <- getDiagnostics(outside)
+    expect_length(output$issues, 0L)
+    report <- output$covariance[output$covariance$matrix %in% "report_psi0", ]
+    expect_identical(report$status, "unavailable")
+    expect_match(report$detail, "Takes no part in the fitted objective")
+  }
+  # The label of a fitted value is read: the parent's own variance, also when the unused model shares it.
+  sharing <- ram("spare", FALSE, 1)
+  sharing@matrices$S@free["Y", "Y"] <- TRUE
+  sharing@matrices$S@labels["Y", "Y"] <- "parent_variance"
+  own_label <- list(
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), OpenMx::mxAlgebra(parent_variance * 1, name = "report_psi0"))),
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), sharing, OpenMx::mxAlgebra(parent_variance * 1, name = "report_psi0"))),
+    run(OpenMx::mxModel(ram("parent", TRUE, 1), OpenMx::mxAlgebra(-1 * parent_variance, name = "report_psi0"))))
+  for (inside in own_label) {
+    expect_equal(inside@output$Minus2LogLikelihood, alone@output$Minus2LogLikelihood)
+    expect_equal(unname(OpenMx::omxGetParameters(inside)["parent_variance"]),
+                 unname(OpenMx::omxGetParameters(alone)["parent_variance"]))
+  }
+  status <- function(model) {
+    output <- getDiagnostics(model)
+    output$covariance$status[output$covariance$matrix %in% "report_psi0"]
+  }
+  expect_identical(vapply(own_label, status, ""), c("positive_definite", "positive_definite", "negative_variance"))
+  expect_length(getDiagnostics(own_label[[2L]])$issues, 0L)
+  expect_match(getDiagnostics(own_label[[3L]])$issues, "parent/report_psi0", fixed = TRUE)
+
   # A child that the objective names is still read, and one that it does not name is not.
   first <- OpenMx::mxRename(.diagnostics_example(), "First")
   second <- OpenMx::mxRename(.diagnostics_example(), "Second")
@@ -361,6 +404,25 @@ test_that("the objects of the fitted objective are found from what the fit funct
   expect_false("top.report" %in% calculated(OpenMx::mxAlgebra(S * 2, name = "report"), OpenMx::mxFitFunctionMultigroup("G1")))
   expect_true("G1.report" %in% nlpsem:::.diagnostic_fitted_objects(OpenMx::mxModel("top",
     OpenMx::mxModel(leaf("G1"), OpenMx::mxAlgebra(S * 2, name = "report")), OpenMx::mxFitFunctionMultigroup("G1"))))
+  # A scalar label is in the fit when a matrix that the objective uses holds it, whatever else holds it.
+  named <- function(name, label) OpenMx::mxModel(name, type = "RAM", manifestVars = "Y",
+    OpenMx::mxPath("Y", arrows = 2, free = FALSE, values = 1, labels = label))
+  report <- function(...) "top.report" %in% nlpsem:::.diagnostic_fitted_objects(
+    OpenMx::mxModel(named("top", "top_variance"), named("G1", "G1_variance"), ...))
+  holding <- function(label, free = FALSE) OpenMx::mxMatrix("Full", 1, 1, free = free, values = 1, labels = label, name = "helper")
+  expect_true(report(OpenMx::mxAlgebra(top_variance * 2, name = "report")))
+  expect_false(report(OpenMx::mxAlgebra(G1_variance * 2, name = "report")))
+  expect_false(report(OpenMx::mxAlgebra(G1_variance * 2, name = "through"), OpenMx::mxAlgebra(through * 2, name = "report")))
+  expect_false(report(OpenMx::mxAlgebra(top_variance + G1_variance, name = "report")))
+  expect_true(report(holding("top_variance"), OpenMx::mxAlgebra(helper * 2, name = "report")))
+  expect_false(report(holding("G1_variance"), OpenMx::mxAlgebra(helper * 2, name = "report")))
+  expect_false(report(holding("helper_only"), OpenMx::mxAlgebra(helper_only * 2, name = "report")))
+  # A free entry of a matrix outside the objective is a start, with a label of its own or without one.
+  expect_false(report(holding("helper_only", free = TRUE), OpenMx::mxAlgebra(helper * 2, name = "report")))
+  expect_false(report(holding(NA, free = TRUE), OpenMx::mxAlgebra(helper * 2, name = "report")))
+  expect_true(report(holding(NA), OpenMx::mxAlgebra(helper %*% S, name = "report")))
+  expect_true("top.report" %in% nlpsem:::.diagnostic_fitted_objects(
+    OpenMx::mxModel(named("top", "shared"), named("G1", "shared"), OpenMx::mxAlgebra(shared * 2, name = "report"))))
 })
 
 # A stored-results fixture with a known joint covariance. It does not fit or
