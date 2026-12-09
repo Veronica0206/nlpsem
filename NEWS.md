@@ -1,4 +1,4 @@
-# nlpsem (development version)
+# nlpsem 1.0.2
 
 * Lays out the Description field of `DESCRIPTION` so that the PDF reference
   manual prints the Description block justified on both edges. The wording is
